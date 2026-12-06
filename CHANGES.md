@@ -5,6 +5,8 @@ The newest first. To release a new version: raise the number in VERSION and put 
 downloads are built into it, and the website and the Discord post follow.
 
 ## Unreleased
+- Fix: turning the chorus mix up from zero no longer clicks: its line keeps taking the sound while it is out.
+- Tests: a click test (wave, the effects in and out, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 - Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
 
 ## 0.1.2
