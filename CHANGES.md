@@ -1,13 +1,18 @@
 # OASE – changes
 
-The newest first. To release a new version: raise the number in VERSION and put its notes here under
-"## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
-downloads are built into it, and the website and the Discord post follow.
+The newest first. Pull requests write their notes under "## Unreleased" and leave VERSION alone: after the merge
+into main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and
+the Discord post follow.
 
 ## Unreleased
 - Fix: turning the chorus mix up from zero no longer clicks: its line keeps taking the sound while it is out.
 - Tests: a click test (wave, the effects in and out, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
+
+## 0.1.3
+- Fix: your own patches stay selected. After WRITE (or loading one of yours) the panel no longer jumps back to the last factory patch, and a project or DAW preset now remembers which patch was open, yours included (Cubase). (Thanks for the reports on Discord!)
+- The release now follows each merge by itself (as in the other plugins). <!-- no-announce -->
 - Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
+- Fix: chord changes written in the DAW keep every note - a note shared by both chords (its new start arriving before the old end) no longer drops out of the arpeggio or gets cut.
 
 ## 0.1.2
 - EFFECTS: the LEDs now show which effects are on (lit = its MIX is up and the effects are on), clearly - before, the open page lit and an effect in use only glowed faintly. The key of the open effect page stays held down.
@@ -17,6 +22,7 @@ downloads are built into it, and the website and the Discord post follow.
 
 ## 0.1.1
 The display sharp at every window size: its dots sit on whole screen pixels, no more stripes over the text and the lit bars.
+
 
 ## 0.1.0
 First release: a big analog-style polysynth, a desktop instrument without keys.
