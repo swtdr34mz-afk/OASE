@@ -153,7 +153,6 @@ int main(int argc, char **argv)
         CHECK(rms > 0.001, "AMP ENV RELEASE at max: silent a second after the key (%.5f)", rms);
         dr_free(w);
     }
-<<<<<<< HEAD
     #define NOTE(n_) dr_note_on(w, n_, 0.9f)
     /* crackle and NaN check (as pluginval does): every parameter at random, presets and automation; a NaN fails */
     {
@@ -233,7 +232,6 @@ int main(int argc, char **argv)
     }
     #undef NOTE
 
-=======
     /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord). Compared
        with the same keys on the new patch alone, so a patch that rings on by design does not count */
     {
@@ -272,6 +270,5 @@ int main(int argc, char **argv)
             CHECK(a <= b * 2.0 + 1e-4, "%s", what);
         }
     }
->>>>>>> origin/main
     return fails ? 1 : 0;
 }
