@@ -355,8 +355,9 @@ void PanelView::build()
 
     /* ================================================================ the middle: EFFECTS, the LCD, its knobs, the programs, the ribbon */
     {
+        off = { 0.0f, 85.0f };                          /* (the ribbon gone below: the middle centred in its height) */
         const float x = X_MID, w = 660;
-        sections.push_back({ { { x, Y0, w, Y1 - Y0 }, { x, Y0, w, Y1 - Y0 } }, { { x + w * 0.5f - 70, Y0 + 12, 140, 30 }, { x + w * 0.5f - 70, Y0 + 12, 140, 30 } }, "EFFECTS" });
+        sections.push_back({ { { x, Y0, w, Y1 - Y0 }, juce::Rectangle<float>(x, Y0, w, Y1 - Y0) + off }, { { x + w * 0.5f - 70, Y0 + 12, 140, 30 }, juce::Rectangle<float>(x + w * 0.5f - 70, Y0 + 12, 140, 30) + off }, "EFFECTS" });
         tab(x + w * 0.5f, Y0 + 30, "EFFECTS", 0);
         const char *fx[6] = { "on/off", "dist", "phaser", "chorus", "delay", "reverb" };
         const Page fp[6] = { PG_GLOBAL, PG_DIST, PG_PHASER, PG_CHORUS, PG_DELAY, PG_REVERB };
@@ -396,6 +397,7 @@ void PanelView::build()
         button("compare", x + 502, by, "compare", [&S, &P] { P.toggleCompare(); S.lastTouched = -1; }, [&P] { return P.comparing ? 1.0f : 0.0f; }, 0)->ledAt = { 0, -27 };
         auto *st = button("store", x + 592, by, "store", [&S] { S.startWrite(); }, [] { return 0.0f; }, 0);
         st->red = true; st->ledAt = {};
+        off = {};
         /* the ribbon and its HOLD: along the panel's bottom, long */
         const juce::Rectangle<float> rib(150.0f, Y_RIB, 2500.0f, 70.0f);
         ribbonR = { rib, rib + off };
@@ -541,9 +543,12 @@ juce::Image PanelView::makeCoat(bool k, int fin, float s, const std::atomic<bool
         for (auto &pl : placed)
             if (dynamic_cast<Button *>(pl.c) != nullptr && area.contains(pl.r.at(k).toFloat().getCentre()))
                 keys.push_back(pl.r.at(k).toFloat().getCentre());
+        std::vector<juce::Point<float>> tabAt;
         for (auto &tb : tabs)                         /* the section's name sits on the shape */
-            if (area.contains(tb.r.at(k).getCentre()))
+            if (area.contains(tb.r.at(k).getCentre())) {
                 zones.push_back({ tb.r.at(k).expanded(14.0f, 10.0f), 22.0f, fc, 30.0f, g });
+                tabAt.push_back(tb.r.at(k).getCentre());
+            }
         if (f.blend > 0.0f) {
             /* OSC / FILTER: a disc round each big knob, spokes out to the knobs and keys round it; the waist kept */
             for (auto m : members)
@@ -558,6 +563,7 @@ juce::Image PanelView::makeCoat(bool k, int fin, float s, const std::atomic<bool
                 chain(zones, q.first, hubOf(q.first), 17.0f, fc, g);
             }
             for (auto &p : keys) { zones.push_back({ circle(p, 25.0f), 25.0f, fc, 30.0f, g }); chain(zones, p, hubOf(p), 11.0f, fc, g); }
+            for (auto &p : tabAt) chain(zones, p, hubOf(p), 24.0f, fc, g);   /* (the name held on a stem: no hole beside it) */
             continue;
         }
         if (kn.empty()) { zones.push_back({ area, f.radius, fc, 0.0f, g }); continue; }
@@ -575,8 +581,10 @@ juce::Image PanelView::makeCoat(bool k, int fin, float s, const std::atomic<bool
         if (down) {
             lo = juce::jmin(lo, area.getY() + 70.0f);
             zones.push_back({ { at - sw * 0.5f, lo, sw, hi - lo + big + 18.0f }, sw * 0.5f, fc, 36.0f, g });
-        } else
+        } else {
             zones.push_back({ { area.getX() + 20.0f, at - sw * 0.5f, area.getWidth() - 40.0f, sw }, sw * 0.5f, fc, 36.0f, g });
+            for (auto &p : tabAt) chain(zones, p, { p.x, at }, 20.0f, fc, g);   /* (the name on a stem down to its band) */
+        }
         for (auto &q : kn) {
             const bool main = q.second >= mainR;
             if (!down && !main) continue;              /* (a row's small knobs stay on the metal, as on the original) */
@@ -717,17 +725,20 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         /* the pedal's place: a cleaner rectangle where it stood (the dust stopped at its edge), four rubber feet */
         {
             const juce::Rectangle<float> ped(r.getX() + r.getWidth() * 0.52f, r.getY() - 70.0f, 330.0f, 210.0f);
-            g.setColour(juce::Colour(dark ? 0x0dffffff : 0x10ffffff));
+            g.setColour(juce::Colour(dark ? 0x06ffffff : 0x08ffffff));   /* (cleaner where it stood; its edge soft) */
             g.fillRoundedRectangle(ped, 18.0f);
-            g.setColour(juce::Colour(0x16000000));
-            g.drawRoundedRectangle(ped.expanded(3.0f), 20.0f, 6.0f);
+            for (int i = 0; i < 4; i++) {
+                g.setColour(juce::Colour::fromFloatRGBA(0.0f, 0.0f, 0.0f, 0.012f * (float)(4 - i)));
+                g.drawRoundedRectangle(ped.expanded(2.0f + 3.0f * (float)i), 20.0f, 3.0f);
+            }
             for (auto c : { ped.getTopLeft() + juce::Point<float>(26, 24), ped.getTopRight() + juce::Point<float>(-26, 24),
                             ped.getBottomLeft() + juce::Point<float>(26, -24), ped.getBottomRight() + juce::Point<float>(-26, -24) }) {
-                juce::ColourGradient foot(juce::Colour(0x38000000), c.x, c.y, juce::Colour(0x00000000), c.x + 22.0f, c.y, true);
+                const float rr = 15.0f + rnd.nextFloat() * 4.0f;           /* (rubber: a dull smear, a faint ring) */
+                juce::ColourGradient foot(juce::Colour(0x1c000000), c.x, c.y, juce::Colour(0x00000000), c.x + rr * 1.4f, c.y, true);
                 g.setGradientFill(foot);
-                g.fillEllipse(c.x - 22.0f, c.y - 22.0f, 44.0f, 44.0f);
-                g.setColour(juce::Colour(0x22000000));
-                g.drawEllipse(c.x - 15.0f, c.y - 15.0f, 30.0f, 30.0f, 2.0f);
+                g.fillEllipse(c.x - rr * 1.4f, c.y - rr * 1.2f, rr * 2.8f, rr * 2.4f);
+                g.setColour(juce::Colour(0x10000000));
+                g.drawEllipse(c.x - rr, c.y - rr, rr * 2.0f, rr * 2.0f, 1.4f);
             }
         }
         /* the coffee cup: a ring, darker on one side, not quite closed */
@@ -826,8 +837,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
             const juce::Rectangle<float> tape(x0 + 70.0f, y0 - 26.0f, 120.0f, 34.0f);   /* (the tape's glue, yellowed) */
             g.setColour(juce::Colour(0x1ec8a860));
             g.fillRect(tape.transformedBy(juce::AffineTransform::rotation(-0.06f, tape.getCentreX(), tape.getCentreY())).getSmallestIntegerContainer().toFloat());
-            g.setColour(juce::Colour(0x12000000));
-            g.drawRect(tape, 1.0f);
+
         }
         auto sf = F.print(17.0f).withExtraKerningFactor(0.22f);
         juce::String sub = "POLYPHONIC SYNTHESIZER";
