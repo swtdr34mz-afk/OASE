@@ -135,12 +135,16 @@ void Knob::paint(juce::Graphics &g)
     float a = (-0.75f + 1.5f * norm()) * PI;
     float sx = std::sin(a), syy = -std::cos(a);
     if (dead) return;
-    g.setColour(Colour(0x70000000));
-    g.drawLine(c + sx * (Rc + 1.5f) + 0.5f, cy + syy * (Rc + 1.5f) + 0.7f, c + sx * (R - 2.0f) + 0.5f, cy + syy * (R - 2.0f) + 0.7f, 3.4f);
-    g.setColour(Colour(0xfff2efe6).withAlpha(0.92f - 0.25f * wear));
-    g.drawLine(c + sx * (Rc + 1.5f), cy + syy * (Rc + 1.5f), c + sx * (R - 2.0f), cy + syy * (R - 2.0f), 2.6f);
-    g.setColour(Colour(0xff2a2723).withAlpha(0.55f));
-    g.fillEllipse(c + sx * Rc * 0.78f - 2.2f, cy + syy * Rc * 0.78f - 2.2f, 4.4f, 4.4f);
+    /* the pointer as on the original: a small white dot on the skirt's top, just outside the cap (paint, a little
+       worn, sunk into the flute's top) */
+    const float pr = Rc + (R - Rc) * 0.32f, dot = juce::jmax(1.8f, R * (big ? 0.07f : 0.095f));
+    const float px = c + sx * pr, py = cy + syy * pr;
+    g.setColour(Colour(0x90000000));
+    g.fillEllipse(px - dot + 0.4f, py - dot + 0.7f, dot * 2.0f, dot * 2.0f);
+    g.setColour(Colour(0xfff3f1ea).withAlpha(0.95f - 0.3f * wear));
+    g.fillEllipse(px - dot, py - dot, dot * 2.0f, dot * 2.0f);
+    g.setColour(Colour(0x55ffffff));
+    g.fillEllipse(px - dot * 0.55f, py - dot * 0.7f, dot * 0.7f, dot * 0.55f);
 }
 void Knob::mouseDown(const juce::MouseEvent &e)
 {
