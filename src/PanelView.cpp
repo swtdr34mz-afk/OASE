@@ -17,7 +17,7 @@ using juce::Colour;
 
 namespace {
 constexpr float PI = 3.14159265f;
-constexpr float LS = 21.0f;                      /* the print under the knobs (bold): ~10 px at 1080p */
+constexpr float LS = 27.0f;                      /* the print under the knobs (bold): ~16 px at 1080p - readable at a glance */
 constexpr float KB = 112.0f, KM = 60.0f, KS = 46.0f, KD = 52.0f;   /* the knobs: big, middle, small, the display's */
 /* the blocks (the long top) */
 constexpr float Y0 = 30.0f, Y1 = 930.0f;
@@ -140,7 +140,7 @@ LedList *PanelView::leds(std::function<int()> p, juce::StringArray names, float 
 /* a name in a small rounded frame; zoomable: a click on it shows its section (area) large */
 void PanelView::tab(float cx, float cy, const juce::String &s, int ink, bool zoomable, juce::Rectangle<float> area)
 {
-    auto f = Fonts::get().heading(24.0f);
+    auto f = Fonts::get().heading(28.0f);
     float w = juce::GlyphArrangement::getStringWidth(f, s) + 30.0f, h = 36.0f;
     juce::Rectangle<float> r(cx - w * 0.5f, cy - h * 0.5f, w, h);
     tabs.push_back({ { r, r + off }, s, ink });
@@ -685,7 +685,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         auto r = t.r.at(k);
         auto c = ink(t.ink);
         g.setColour(c.withAlpha(0.9f)); g.drawRoundedRectangle(r, r.getHeight() * 0.5f, 2.0f);
-        g.setFont(F.heading(24.0f));
+        g.setFont(F.heading(28.0f));
         g.setColour(c);
         g.drawText(t.s, r.reduced(10.0f, 0.0f), juce::Justification::centred, false);
     }

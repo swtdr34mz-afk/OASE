@@ -262,7 +262,7 @@ Image capKnob(float d, juce::uint32 seed, float scale, float wear, bool big)
     const int FL = big ? 10 : 9;
     const float Rf = big ? R * 1.1f : R;                  /* (the big one's foot) */
     auto lobe = [](float ang, int n) { return 0.5f + 0.5f * std::cos(ang * (float)n); };   /* 1 on a flute's crest */
-    auto edgeAt = [&](float ang) { return R * (0.915f + 0.085f * std::sqrt(lobe(ang, FL))); };
+    auto edgeAt = [&](float ang) { return R * (0.88f + 0.12f * std::sqrt(lobe(ang, FL))); };
     /* the shadow on the panel: soft and long, away from the lamp (down and to the left) */
     {
         juce::Graphics g(img);
@@ -313,7 +313,7 @@ Image capKnob(float d, juce::uint32 seed, float scale, float wear, bool big)
                         float t = (r - Rc) / (er - Rc);
                         float slope = 0.25f + 1.4f * t * t * t;
                         float dl = -std::sin(ang * (float)FL) * (float)FL * 0.5f;     /* (the flute's side: its tilt) */
-                        float tang = dl * 0.09f * smooth(0.0f, 0.5f, t);
+                        float tang = dl * 0.14f * smooth(0.0f, 0.5f, t);
                         float nx = x / r * slope - std::sin(ang) * tang, ny = y / r * slope + std::cos(ang) * tang;
                         n = norm3({ nx, ny, 1.0f });
                         float rib = lobe(ang, FL) * 2.0f - 1.0f;
@@ -323,7 +323,7 @@ Image capKnob(float d, juce::uint32 seed, float scale, float wear, bool big)
                         float at = std::max(std::pow(std::max(0.0f, f1), 5.0f), std::pow(std::max(0.0f, f2), 5.0f));
                         float pol = wear * at * std::max(0.0f, rib);
                         alb[0] = alb[1] = alb[2] = g0 * (1.0f + 0.4f * pol);
-                        shin = 26.0f + 50.0f * pol; ks = 0.22f + 0.25f * pol;
+                        shin = 26.0f + 50.0f * pol; ks = 0.16f + 0.18f * lobe(ang, FL) + 0.25f * pol;   /* (the flutes' crests catch the light) */
                     } else {
                         /* the wall toward the eye: the flutes running down, each a rounded column; the big one's
                            flared foot below, scalloped */
@@ -336,7 +336,7 @@ Image capKnob(float d, juce::uint32 seed, float scale, float wear, bool big)
                             alb[0] = alb[1] = alb[2] = g0;
                             shin = 18.0f; ks = 0.12f;
                         } else if (big) {
-                            float yf = y - side * 0.9f, rf = std::sqrt(x * x + yf * yf), af = std::atan2(yf, x);
+                            float yf = y - side * 0.45f, rf = std::sqrt(x * x + yf * yf), af = std::atan2(yf, x);
                             float ef = Rf * (0.975f + 0.025f * std::sqrt(lobe(af, 20)));
                             if (rf > ef) continue;
                             float t = juce::jlimit(0.0f, 1.0f, (rf - R * 0.9f) / (ef - R * 0.9f));
