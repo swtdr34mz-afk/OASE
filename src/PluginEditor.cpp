@@ -507,6 +507,7 @@ Shell::Shell(DrProcessor &p) : proc(p), palette(*this), panel(*this)
 void Shell::setLayout(bool compact)
 {
     zoom.zoomTo(-1);
+    compact = true;                                  /* (one format: the two rows) */
     panel.setLayout(compact);
     palette.layout(panel.width(), panel.height());
     proc.uiLayout.store(compact ? 1 : 0);

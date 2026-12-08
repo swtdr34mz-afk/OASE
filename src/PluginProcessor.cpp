@@ -52,7 +52,7 @@ DrProcessor::DrProcessor()
     program = 1;
     uiScale.store(lastScale(false));
     uiScaleCompact.store(lastScale(true));
-    uiLayout.store(lastLayout());
+    uiLayout.store(1);                           /* (one format: the two rows) */
     uiPalette.store(lastPalette());
     uiFinish.store(lastLook("uiFinish", 0));
     uiLcd.store(lastLook("uiLcd", 0));
@@ -412,7 +412,7 @@ void DrProcessor::setStateInformation(const void *data, int size)
             if (patchName(i) == savedName) { program = i; break; }
     uiScale.store((float)juce::jlimit(0.15, 1.0, xml->getDoubleAttribute("uiScale", (double)lastScale(false))));
     uiScaleCompact.store((float)juce::jlimit(0.15, 1.0, xml->getDoubleAttribute("uiScaleCompact", (double)lastScale(true))));
-    uiLayout.store(juce::jlimit(0, 1, xml->getIntAttribute("uiLayout", lastLayout())));
+    uiLayout.store(1);
     uiPalette.store(juce::jlimit(0, 1, xml->getIntAttribute("uiPalette", lastPalette())));
     uiFinish.store(juce::jlimit(0, 1, xml->getIntAttribute("uiFinish", lastLook("uiFinish", 0))));
     uiLcd.store(juce::jlimit(0, 1, xml->getIntAttribute("uiLcd", lastLook("uiLcd", 0))));

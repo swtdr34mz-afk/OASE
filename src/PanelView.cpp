@@ -233,14 +233,13 @@ void PanelView::build()
         const float x = X_CTRL, w = 400;
         field({ x, Y0, w, Y1 - Y0 }, 18.0f, 0.0f, true);
         sections.push_back({ { { x, Y0, w, Y1 - Y0 }, { x, Y0, w, Y1 - Y0 } }, { { x + 20, Y0 + 8, 120, 30 }, { x + 20, Y0 + 8, 120, 30 } }, "CONTROL" });
-        /* the plugin's own keys: PHONE, FADERS, VIEW (two rows), FINISH (dark), LCD (blue) */
-        auto *ph = button("phone", x + 58, Y0 + 72, "phone", {}, [&S] { return S.proc.remote.isEnabled() ? 1.0f : 0.0f; }, 3);
+        /* the plugin's own keys: PHONE, FADERS, FINISH (dark), LCD (blue) */
+        auto *ph = button("phone", x + 70, Y0 + 72, "phone", {}, [&S] { return S.proc.remote.isEnabled() ? 1.0f : 0.0f; }, 3);
         ph->onPress = [&S, ph] { S.proc.remote.showPanel(*ph); };
         ph->ledAt = { 0, -27 };
-        button("faders", x + 130, Y0 + 72, "faders", [&S] { S.setPalette(true); }, [] { return 0.0f; }, 3)->ledAt = { 0, -27 };
-        button("view", x + 202, Y0 + 72, "compact", [&S] { S.setLayout(!S.panel.isCompact()); }, [&S] { return S.panel.isCompact() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
-        button("finish", x + 274, Y0 + 72, "dark", [&S] { S.setFinish(S.finish() ? 0 : 1); }, [&S] { return S.finish() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
-        button("lcd", x + 346, Y0 + 72, "blue lcd", [&S, &P] { S.setLcd(P.uiLcd.load() ? 0 : 1); }, [&P] { return P.uiLcd.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("faders", x + 160, Y0 + 72, "faders", [&S] { S.setPalette(true); }, [] { return 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("finish", x + 250, Y0 + 72, "dark", [&S] { S.setFinish(S.finish() ? 0 : 1); }, [&S] { return S.finish() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("lcd", x + 340, Y0 + 72, "blue lcd", [&S, &P] { S.setLcd(P.uiLcd.load() ? 0 : 1); }, [&P] { return P.uiLcd.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
         line(x + 20, Y0 + 150, x + w - 20, Y0 + 150, 1.2f, 3);
 
         /* CLOCK: the tempo, the arpeggiator */
@@ -491,7 +490,80 @@ juce::Image PanelView::makeCoat(bool k, int fin, float s, const std::atomic<bool
     pr(1010, 470, 8.5f, 0.3f, 17, false); pr(3860, 600, 8.0f, 0.9f, 18, true);
     std::vector<dr_art::Zone> zones;
     const Colour fc = fin ? FIELD_DARK : FIELD_LIGHT, sc = fin ? SLAB_DARK : SLAB_LIGHT;
-    for (auto &f : fields) zones.push_back({ f.r.at(k), f.radius, f.slab ? sc : fc, f.blend, f.group });
+    /* the fields as the original prints them: not boxes but shapes grown round the controls - a spine through the
+     * section's main knobs (down a column, or along a row), a round pad under each knob, bridges to the spine, a big
+     * disc round OSC's and FILTER's big knob with spokes to the keys and knobs round it; all one flowing shape */
+    auto circle = [](juce::Point<float> c, float r) { return juce::Rectangle<float>(c.x - r, c.y - r, 2 * r, 2 * r); };
+    auto chain = [&](std::vector<dr_art::Zone> &zs, juce::Point<float> a, juce::Point<float> b2, float r, juce::Colour c, int g) {
+        const float len = a.getDistanceFrom(b2);
+        const int n = juce::jmax(1, (int)(len / (r * 0.8f)));
+        for (int i = 0; i <= n; i++) {
+            auto p = a + (b2 - a) * ((float)i / (float)n);
+            zs.push_back({ circle(p, r), r, c, 30.0f, g });
+        }
+    };
+    std::vector<bool> done(fields.size(), false);
+    int nextGroup = 1;
+    for (size_t i = 0; i < fields.size(); i++) {
+        auto &f = fields[i];
+        if (done[i]) continue;
+        if (f.slab) { zones.push_back({ f.r.at(k), f.radius, sc, 0.0f, 15 }); continue; }
+        /* the section: this field, with the others of its blob group (OSC 1 + 2, FILTER 1 + 2) */
+        juce::Rectangle<float> area = f.r.at(k);
+        std::vector<size_t> members { i };
+        if (f.blend > 0.0f)
+            for (size_t j = i + 1; j < fields.size(); j++)
+                if (!done[j] && fields[j].blend > 0.0f && fields[j].group == f.group) { members.push_back(j); area = area.getUnion(fields[j].r.at(k)); }
+        for (auto m : members) done[m] = true;
+        const int g = juce::jmin(14, nextGroup++);
+        std::vector<std::pair<juce::Point<float>, float>> kn;      /* (the knobs in it: centre, radius) */
+        for (auto &d : dots) if (area.contains(d.c.at(k))) kn.push_back({ d.c.at(k), d.r - 11.0f });
+        std::vector<juce::Point<float>> keys;
+        for (auto &pl : placed)
+            if (dynamic_cast<Button *>(pl.c) != nullptr && area.contains(pl.r.at(k).toFloat().getCentre()))
+                keys.push_back(pl.r.at(k).toFloat().getCentre());
+        for (auto &tb : tabs)                         /* the section's name sits on the shape */
+            if (area.contains(tb.r.at(k).getCentre()))
+                zones.push_back({ tb.r.at(k).expanded(14.0f, 10.0f), 22.0f, fc, 30.0f, g });
+        if (f.blend > 0.0f) {
+            /* OSC / FILTER: a disc round each big knob, spokes out to the knobs and keys round it; the waist kept */
+            for (auto m : members)
+                if (fields[m].r.at(k).getHeight() < 200.0f) zones.push_back({ fields[m].r.at(k), fields[m].radius, fc, 40.0f, g });
+            std::vector<juce::Point<float>> hubs;
+            for (auto &q : kn) if (q.second >= KB * 0.5f - 1.0f) { hubs.push_back(q.first); zones.push_back({ circle(q.first, q.second + 62.0f), q.second + 62.0f, fc, 40.0f, g }); }
+            auto hubOf = [&](juce::Point<float> p) { juce::Point<float> best = hubs.empty() ? p : hubs[0];
+                for (auto &h : hubs) if (h.getDistanceFrom(p) < best.getDistanceFrom(p)) best = h; return best; };
+            for (auto &q : kn) {
+                if (q.second >= KB * 0.5f - 1.0f) continue;
+                zones.push_back({ circle(q.first, q.second + 22.0f), q.second + 22.0f, fc, 40.0f, g });
+                chain(zones, q.first, hubOf(q.first), 17.0f, fc, g);
+            }
+            for (auto &p : keys) { zones.push_back({ circle(p, 25.0f), 25.0f, fc, 30.0f, g }); chain(zones, p, hubOf(p), 11.0f, fc, g); }
+            continue;
+        }
+        if (kn.empty()) { zones.push_back({ area, f.radius, fc, 0.0f, g }); continue; }
+        /* a column or a row: the spine through the biggest knobs */
+        const bool down = area.getHeight() > area.getWidth() * 1.4f;
+        float big = 0.0f;
+        for (auto &q : kn) big = juce::jmax(big, q.second);
+        std::vector<juce::Point<float>> on;
+        for (auto &q : kn) if (q.second >= big - 1.0f) on.push_back(q.first);
+        float lo = 1e9f, hi = -1e9f, at = 0.0f;
+        for (auto &p : on) { lo = juce::jmin(lo, down ? p.y : p.x); hi = juce::jmax(hi, down ? p.y : p.x); at += down ? p.x : p.y; }
+        at /= (float)on.size();
+        const float sw = juce::jmin(60.0f, big * 1.3f);
+        if (down) {
+            lo = juce::jmin(lo, area.getY() + 70.0f);
+            zones.push_back({ { at - sw * 0.5f, lo, sw, hi - lo + big + 18.0f }, sw * 0.5f, fc, 36.0f, g });
+        } else
+            zones.push_back({ { area.getX() + 20.0f, at - sw * 0.5f, area.getWidth() - 40.0f, sw }, sw * 0.5f, fc, 36.0f, g });
+        for (auto &q : kn) {
+            const bool main = q.second >= big - 1.0f;
+            if (!down && !main) continue;              /* (a row's small knobs stay on the metal, as on the original) */
+            zones.push_back({ circle(q.first, q.second + (main ? 24.0f : 18.0f)), q.second + (main ? 24.0f : 18.0f), fc, 36.0f, g });
+            if (!main) chain(zones, q.first, down ? juce::Point<float>(at, q.first.y) : juce::Point<float>(q.first.x, at), 15.0f, fc, g);
+        }
+    }
     int w = (int)(k ? WC : W), h = (int)(k ? HC : H);
     return dr_art::coat(w, h, s, fin, 0xD60u, dr_art::LAMP, wear, prints, zones, abort, part);
 }
@@ -605,28 +677,37 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         auto r = ribbonR.at(k);
         dr_art::recess(g, r.expanded(8.0f, 6.0f), 12.0f, 4.0f);
     }
-    /* the brand: OASE over two dunes, a line under them, what it is */
+    /* the brand, as the original wears its name: a big cyan "SD" laid back in italics, OASE across it in wide slanted
+       capitals, white with a dark rim */
     {
         auto r = brandR.at(k);
-        if (k) r = juce::Rectangle<float>(1840.0f, 1650.0f, 360.0f, 120.0f);
-        const float cx = r.getCentreX(), by = r.getY() + 66.0f;
-        auto bf = F.heading(k ? 54.0f : 58.0f).withExtraKerningFactor(0.16f);
-        float bw = juce::GlyphArrangement::getStringWidth(bf, "OASE");
-        juce::Path hump;
-        float x0 = cx - bw * 0.5f, x1 = cx + bw * 0.5f, hy = by - 52.0f;
-        hump.startNewSubPath(x0, hy + 6.0f);
-        hump.cubicTo(x0 + bw * 0.12f, hy + 6.0f, x0 + bw * 0.16f, hy - 16.0f, x0 + bw * 0.3f, hy - 16.0f);
-        hump.cubicTo(x0 + bw * 0.42f, hy - 16.0f, x0 + bw * 0.44f, hy + 2.0f, cx, hy + 2.0f);
-        hump.cubicTo(x0 + bw * 0.56f, hy + 2.0f, x0 + bw * 0.58f, hy - 22.0f, x0 + bw * 0.71f, hy - 22.0f);
-        hump.cubicTo(x0 + bw * 0.86f, hy - 22.0f, x0 + bw * 0.88f, hy + 6.0f, x1, hy + 6.0f);
-        g.setColour(ink(0)); g.strokePath(hump, juce::PathStrokeType(3.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setFont(bf);
-        g.drawSingleLineText("OASE", (int)std::lround(x0), (int)std::lround(by));
+        if (k) r = juce::Rectangle<float>(1815.0f, 1470.0f, 370.0f, 180.0f);
+        auto shape = [](const juce::String &s, juce::Font f, float stretch) {
+            juce::GlyphArrangement ga;
+            ga.addLineOfText(f, s, 0.0f, 0.0f);
+            juce::Path p;
+            ga.createPath(p);
+            p.applyTransform(juce::AffineTransform::scale(stretch, 1.0f).followedBy(juce::AffineTransform::shear(-0.24f, 0.0f)));
+            return p;
+        };
+        juce::Path sd = shape("SD", F.heading(r.getHeight() * 1.25f), 1.05f);
+        sd.scaleToFit(r.getX() + r.getWidth() * 0.18f, r.getY() - r.getHeight() * 0.12f, r.getWidth() * 0.72f, r.getHeight() * 1.12f, true);
+        g.setColour(FIELD_LIGHT.darker(0.35f).withAlpha(0.6f));
+        g.strokePath(sd, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved));
+        g.setColour(finish == 1 ? FIELD_DARK : FIELD_LIGHT);
+        g.fillPath(sd);
+        juce::Path name = shape("OASE", F.heading(r.getHeight() * 0.42f).withExtraKerningFactor(0.08f), 1.55f);
+        name.scaleToFit(r.getX(), r.getCentreY() - r.getHeight() * 0.2f, r.getWidth(), r.getHeight() * 0.36f, true);
+        g.setColour(juce::Colour(0xff10181c));
+        g.strokePath(name, juce::PathStrokeType(7.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0xfff4f2ec));
+        g.fillPath(name);
         auto sf = F.print(17.0f).withExtraKerningFactor(0.22f);
         juce::String sub = "POLYPHONIC SYNTHESIZER";
         float sw = juce::GlyphArrangement::getStringWidth(sf, sub);
         g.setFont(sf);
-        g.drawSingleLineText(sub, (int)std::lround(cx - sw * 0.5f), (int)std::lround(by + 30.0f));
+        g.setColour(ink(0));
+        g.drawSingleLineText(sub, (int)std::lround(r.getCentreX() - sw * 0.5f), (int)std::lround(r.getBottom() + 26.0f));
     }
     /* the maker's tag, bottom right */
     if (tag.isValid()) {
