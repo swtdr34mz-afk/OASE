@@ -26,7 +26,8 @@ constexpr float X_CTRL = 30, X_LFO = 445, X_OSC = 690, X_PRE = 1305, X_MID = 154
 const juce::Point<float> ROW2(30.0f - X_FILT, 930.0f);
 juce::Image *coatImg[2][2] = { { nullptr, nullptr }, { nullptr, nullptr } };   /* [compact][finish] */
 float coatScale[2][2] = { { 0, 0 }, { 0, 0 } };
-const Colour FIELD_LIGHT(0xff232a56), FIELD_DARK(0xff20253a), SLAB_LIGHT(0xff27282c), SLAB_DARK(0xff111214);
+/* the fields: the SWTD cyan, printed into the metal */
+const Colour FIELD_LIGHT(0xff00c4d4), FIELD_DARK(0xff00a3b2), SLAB_LIGHT(0xff27282c), SLAB_DARK(0xff111214);
 } // namespace
 
 void dr_ui::releasePanelImages()
@@ -73,6 +74,7 @@ Colour PanelView::ink(int k) const
     const bool dark = finish == 1;
     switch (k) {
     case 0: return dark ? Colour(0xffd2cec4) : Colour(0xff1f2230);
+    case 1: return Colour(0xff0b1a1d);               /* (on the cyan fields: dark) */
     case 3: return Colour(0xffe4e0d4);
     default: return dark ? Colour(0xffe6e1d3) : Colour(0xfff1ebdc);
     }
