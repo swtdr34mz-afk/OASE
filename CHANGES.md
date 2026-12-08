@@ -5,6 +5,7 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- Panel light: a softbox up on the left - soft shadows falling down to the right, no longer cut off under the big knobs; the knob names sit a little lower; more room at the bottom of the CONTROL section
 
 ## 0.2.0
  New look: silver metal with neon fields grown round the controls, in the spirit of the original's panel - NEON CYAN, or NEON ORANGE with the new ORANGE key. Knobs as on the original (deep flutes, flat white caps, a white dot as pointer), larger print everywhere, a 90s logo, one 16:9 window with the ribbon long along the bottom.

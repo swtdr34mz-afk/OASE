@@ -102,7 +102,7 @@ Knob *PanelView::knob(std::function<int()> t, const juce::String &label, float x
     k->reseed((juce::uint32)label.hashCode() * 2654435761u ^ (juce::uint32)(x * 73.0f) * 19349663u ^ (juce::uint32)(y * 31.0f));
     dots.push_back({ { { x, y }, c2(x, y) }, d * 0.5f + 11.0f, centreDot, ink });
     wearAt.push_back({ { { x, y }, c2(x, y) }, k->wear, d * 0.5f });
-    if (label.isNotEmpty()) text(x, y + d * 0.5f + 30.0f + labelDy, label, LS, ink, 1, true, d + 56.0f);
+    if (label.isNotEmpty()) text(x, y + d * 0.5f + 40.0f + labelDy, label, LS, ink, 1, true, d + 56.0f);
     return k;
 }
 
@@ -266,23 +266,23 @@ void PanelView::build()
         withParam(button("hold", x + 62, Y0 + 345, "hold", toggle(P_ARP_HOLD), onoff(P_ARP_HOLD), 3), P_ARP_HOLD)->ledAt = { 0, -27 };
         button("view", x + 338, Y0 + 250, "view", [&S] { S.openPage(PG_ARP); }, isPage(PG_ARP), 3)->ledAt = { 0, -27 };
         withParam(button("sync", x + 338, Y0 + 345, "host", toggle(P_ARP_SYNC), onoff(P_ARP_SYNC), 3), P_ARP_SYNC)->ledAt = { 0, -27 };
-        line(x + 20, Y0 + 420, x + w - 20, Y0 + 420, 1.2f, 3);
+        line(x + 20, Y0 + 410, x + w - 20, Y0 + 410, 1.2f, 3);
 
         /* MASTER */
-        tab(x + 200, Y0 + 450, "MASTER", 3);
-        knob(fixed(P_VOLUME), "volume", x + 115, Y0 + 535, 76, false, 3);
-        knob(fixed(P_TUNE), "tune", x + 290, Y0 + 535, KM, true, 3);
-        line(x + 20, Y0 + 620, x + w - 20, Y0 + 620, 1.2f, 3);
+        tab(x + 200, Y0 + 438, "MASTER", 3);
+        knob(fixed(P_VOLUME), "volume", x + 115, Y0 + 518, 76, false, 3);
+        knob(fixed(P_TUNE), "tune", x + 290, Y0 + 518, KM, true, 3);
+        line(x + 20, Y0 + 612, x + w - 20, Y0 + 612, 1.2f, 3);
 
         /* KBD MODE, PORTAMENTO */
-        tab(x + 105, Y0 + 650, "KBD MODE", 3);
-        tab(x + 300, Y0 + 650, "PORTA", 3);
-        withParam(button("kbd", x + 50, Y0 + 720, "", cycle(P_KBD_MODE), [] { return 0.0f; }, 3), P_KBD_MODE)->ledAt = {};
-        ledsInk(leds(fixed(P_KBD_MODE), { "poly", "mono", "unison" }, x + 80, Y0 + 690, false, 30.0f, 3), 3);
-        knob(fixed(P_UNI_DETUNE), "detune", x + 105, Y0 + 840, KS, false, 3, -6.0f);
-        knob(fixed(P_PORTA_TIME), "time", x + 300, Y0 + 745, KM, false, 3);
-        withParam(button("porta", x + 250, Y0 + 850, "on", toggle(P_PORTA_ON), onoff(P_PORTA_ON), 3, 0), P_PORTA_ON)->ledAt = { 0, -26 };
-        withParam(button("legato", x + 350, Y0 + 850, "legato", cycle(P_PORTA_MODE), [&P] { return P.value(P_PORTA_MODE) > 0.5f ? 1.0f : 0.0f; }, 3, 0), P_PORTA_MODE)->ledAt = { 0, -26 };
+        tab(x + 105, Y0 + 640, "KBD MODE", 3);
+        tab(x + 300, Y0 + 640, "PORTA", 3);
+        withParam(button("kbd", x + 50, Y0 + 708, "", cycle(P_KBD_MODE), [] { return 0.0f; }, 3), P_KBD_MODE)->ledAt = {};
+        ledsInk(leds(fixed(P_KBD_MODE), { "poly", "mono", "unison" }, x + 80, Y0 + 678, false, 30.0f, 3), 3);
+        knob(fixed(P_UNI_DETUNE), "detune", x + 105, Y0 + 806, KS, false, 3, -6.0f);
+        knob(fixed(P_PORTA_TIME), "time", x + 300, Y0 + 730, KM, false, 3);
+        withParam(button("porta", x + 250, Y0 + 812, "on", toggle(P_PORTA_ON), onoff(P_PORTA_ON), 3, 0), P_PORTA_ON)->ledAt = { 0, -26 };
+        withParam(button("legato", x + 350, Y0 + 812, "legato", cycle(P_PORTA_MODE), [&P] { return P.value(P_PORTA_MODE) > 0.5f ? 1.0f : 0.0f; }, 3, 0), P_PORTA_MODE)->ledAt = { 0, -26 };
     }
 
     /* ================================================================ LFOs */
@@ -671,6 +671,16 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         g.setColour(Colour(0x40ffffff)); g.drawRoundedRectangle(r.expanded(1.2f), 7.0f, 0.9f);
     }
     for (auto &l : lines) { g.setColour(ink(l.ink).withAlpha(0.75f)); g.drawLine(l.l.at(k), l.w); }
+    /* the knobs' shadows: a softbox up on the left - long, soft, falling down to the right, under the print */
+    for (auto &d : dots) {
+        auto c = d.c.at(k);
+        const float R = d.r - 11.0f;
+        for (int i = 0; i < 16; i++) {
+            float t = (float)i / 15.0f, rr = R + 1.0f + t * R * 0.55f;
+            g.setColour(Colour::fromFloatRGBA(0, 0, 0, (dark ? 0.05f : 0.042f) * (1 - t) * (1 - t)));
+            g.fillEllipse(c.x - rr + R * (0.06f + 0.16f * t), c.y - rr + R * (0.28f + 0.22f * t), rr * 2, rr * 2);
+        }
+    }
     /* the knobs' scales: eleven dots (a bigger one at the middle of a bipolar knob) */
     for (auto &d : dots)
         for (int q = 0; q <= 10; q++) {
