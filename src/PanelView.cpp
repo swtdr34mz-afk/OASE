@@ -407,7 +407,7 @@ void PanelView::build()
         text(rib.getX() + 4, rib.getY() - 8, "ribbon", LS - 2.0f, 0, 0);
         button("hold", 2730.0f, Y_RIB + 35.0f, "hold", [rb] { rb->hold = !rb->hold; if (!rb->hold) rb->setValue(0.0f); }, [rb] { return rb->hold ? 1.0f : 0.0f; }, 0)->ledAt = { 0, -27 };
         /* the brand: over two dunes */
-        brandR = { { 1930.0f, 1040.0f, 900.0f, 330.0f }, { 1930.0f, 1040.0f, 900.0f, 330.0f } };
+        brandR = { { 2050.0f, 1090.0f, 660.0f, 242.0f }, { 2050.0f, 1090.0f, 660.0f, 242.0f } };   /* (smaller: it should not shout) */
     }
 
     /* ================================================================ FILTER 1, FILTER 2 (from here: under the left half in two rows) */
@@ -843,14 +843,12 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         g.setColour(ink(0).withAlpha(0.85f));
         g.drawSingleLineText(sub, (int)std::lround(r.getCentreX() - sw * 0.5f), (int)std::lround(r.getBottom() + 26.0f));
     }
-    /* the maker's tag, over the EFFECTS */
+    /* the maker's mark, over the EFFECTS: printed straight on the metal in the panel's ink (black on the light one) */
     if (tag.isValid()) {
-        float pw = 150.0f, ph = pw * (float)tag.getHeight() / (float)juce::jmax(1, tag.getWidth());
+        float pw = 360.0f, ph = pw * (float)tag.getHeight() / (float)juce::jmax(1, tag.getWidth());
         auto r = juce::Rectangle<float>(pw, ph).withCentre(plaque.at(k));
-        dr_art::recess(g, r.expanded(3), 3.0f, 3.0f);
-        g.setColour(Colour(0xff050506)); g.fillRoundedRectangle(r.expanded(3), 3.0f);
-        g.drawImage(tag, r);
-        g.setColour(Colour(0x16ffffff)); g.fillRect(r.withHeight(r.getHeight() * 0.3f));
+        g.setColour(finish == 1 ? ink(0).withAlpha(0.8f) : juce::Colour(0xf0101112));
+        g.drawImage(tag, r, juce::RectanglePlacement::stretchToFit, true);
     }
     /* use, honestly: a few scratches through the finish, a chipped corner, screws at the ends */
     dr_art::scratch(g, { 520, Hd - 20 }, 0.05f, 30, 0.1f, 0.4f, 0x51u);
