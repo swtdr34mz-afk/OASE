@@ -56,6 +56,7 @@ DrProcessor::DrProcessor()
     uiPalette.store(lastPalette());
     uiFinish.store(lastLook("uiFinish", 0));
     uiLcd.store(lastLook("uiLcd", 0));
+    uiTint.store(lastLook("uiTint", 0));
     loadUserPresets();
     snapshotStored();
     setupRemote();
@@ -117,6 +118,14 @@ int DrProcessor::lastLook(const char *what, int def)
 {
     if (auto xml = juce::XmlDocument::parse(settingsFile())) return juce::jlimit(0, 1, xml->getIntAttribute(what, def));
     return def;
+}
+void DrProcessor::rememberTint(int t)
+{
+    juce::XmlElement xml("OASESETTINGS");
+    if (auto old = juce::XmlDocument::parse(settingsFile())) xml = *old;
+    xml.setAttribute("uiTint", t);
+    settingsFile().getParentDirectory().createDirectory();
+    xml.writeTo(settingsFile());
 }
 void DrProcessor::rememberLook(int finish, int lcd)
 {
@@ -395,6 +404,7 @@ void DrProcessor::getStateInformation(juce::MemoryBlock &dest)
     xml->setAttribute("uiPalette", uiPalette.load());
     xml->setAttribute("uiFinish", uiFinish.load());
     xml->setAttribute("uiLcd", uiLcd.load());
+    xml->setAttribute("uiTint", uiTint.load());
     copyXmlToBinary(*xml, dest);
 }
 
@@ -416,6 +426,7 @@ void DrProcessor::setStateInformation(const void *data, int size)
     uiPalette.store(juce::jlimit(0, 1, xml->getIntAttribute("uiPalette", lastPalette())));
     uiFinish.store(juce::jlimit(0, 1, xml->getIntAttribute("uiFinish", lastLook("uiFinish", 0))));
     uiLcd.store(juce::jlimit(0, 1, xml->getIntAttribute("uiLcd", lastLook("uiLcd", 0))));
+    uiTint.store(juce::jlimit(0, 1, xml->getIntAttribute("uiTint", lastLook("uiTint", 0))));
     apvts.replaceState(juce::ValueTree::fromXml(*xml));
     comparing = false;
     std::vector<float> v;

@@ -195,12 +195,14 @@ public:
     std::vector<Button *> buttons;
     std::vector<Knob *> softKnobs;
     szoom::Sharp sharp;
-    static constexpr float W = 4000.0f, H = 960.0f, WC = 2240.0f, HC = 1890.0f;
+    static constexpr float W = 2915.0f, H = 1690.0f, WC = 2915.0f, HC = 1690.0f;   /* (one format, about 16:9) */
     bool lightsStill = false;
 private:
     Shell &shell;
     bool compact = false;
     int finish = 0;
+    int tint = 0;                            /* (the fields: 0 NEON CYAN, 1 NEON ORANGE) */
+    void setTint(int t);
     juce::Point<float> off;                  /* (while building: what the two-row view moves the part being placed by) */
     template <class T> struct Two { T n, c; const T &at(bool k) const { return k ? c : n; } };
     std::vector<std::unique_ptr<juce::Component>> owned;
@@ -331,6 +333,7 @@ public:
     void setFinish(int f);
     void setLcd(int c);
     int finish() const { return proc.uiFinish.load(); }
+    void setTint(int t);
     std::function<void()> onLayout;
 
     /* the display's page: what the soft knobs set */

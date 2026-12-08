@@ -493,6 +493,7 @@ Shell::Shell(DrProcessor &p) : proc(p), palette(*this), panel(*this)
     addChildComponent(palette);
     addAndMakeVisible(panel);
     panel.setFinish(proc.uiFinish.load());
+    panel.setTint(proc.uiTint.load());
     panel.setLayout(true);                            /* (one format: the two rows) */
     proc.uiLayout.store(1);
     palette.layout(panel.width(), panel.height());
@@ -531,6 +532,13 @@ void Shell::setPalette(bool open)
     if (onLayout) onLayout();
 }
 
+void Shell::setTint(int t)
+{
+    proc.uiTint.store(t);
+    panel.setTint(t);
+    DrProcessor::rememberTint(t);
+    say(t ? "Colour: neon orange" : "Colour: neon cyan", "");
+}
 void Shell::setFinish(int f)
 {
     proc.uiFinish.store(f);

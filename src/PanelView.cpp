@@ -23,11 +23,16 @@ constexpr float KB = 112.0f, KM = 60.0f, KS = 46.0f, KD = 52.0f;   /* the knobs:
 constexpr float Y0 = 30.0f, Y1 = 930.0f;
 constexpr float X_CTRL = 30, X_LFO = 445, X_OSC = 690, X_PRE = 1305, X_MID = 1540, X_FILT = 2215, X_POST = 2660, X_ENV = 2885, X_VOICE = 3790;
 /* the two rows: the right half moves under the left */
-const juce::Point<float> ROW2(30.0f - X_FILT, 930.0f);
+const juce::Point<float> ROW2(0.0f, 0.0f);      /* (one format: everything where it is built) */
+/* the second row: the envelopes in a grid of two, VOICE in the fourth place, the brand at the right; the ribbon along
+   the bottom, long */
+constexpr float Y2 = 945.0f, RH = 290.0f, X_C2 = 950.0f, Y_RIB = 1570.0f;
 juce::Image *coatImg[2][2] = { { nullptr, nullptr }, { nullptr, nullptr } };   /* [compact][finish] */
 float coatScale[2][2] = { { 0, 0 }, { 0, 0 } };
 /* the fields: the SWTD cyan, printed into the metal */
-const Colour FIELD_LIGHT(0xff00c4d4), FIELD_DARK(0xff00a3b2), SLAB_LIGHT(0xff27282c), SLAB_DARK(0xff111214);
+const Colour SLAB_LIGHT(0xff27282c), SLAB_DARK(0xff111214);
+/* the fields' neon: [tint][finish] - NEON CYAN or NEON ORANGE (the ORANGE key), on light or dark metal */
+const Colour FIELD[2][2] = { { Colour(0xff00f2ff), Colour(0xff00dcec) }, { Colour(0xffff6a00), Colour(0xffff5c00) } };
 } // namespace
 
 void dr_ui::releasePanelImages()
@@ -181,6 +186,17 @@ void PanelView::setFinish(int f)
     repaint();
 }
 
+void PanelView::setTint(int t)
+{
+    t = juce::jlimit(0, 1, t);
+    if (t == tint) return;
+    tint = t;
+    dr_ui::releasePanelImages();                      /* (the metal's pictures made again in the new neon) */
+    face = {};
+    faceScale = 0;
+    repaint();
+}
+
 std::vector<PanelView::Box> PanelView::boxes() const
 {
     std::vector<Box> v;
@@ -234,12 +250,13 @@ void PanelView::build()
         field({ x, Y0, w, Y1 - Y0 }, 18.0f, 0.0f, true);
         sections.push_back({ { { x, Y0, w, Y1 - Y0 }, { x, Y0, w, Y1 - Y0 } }, { { x + 20, Y0 + 8, 120, 30 }, { x + 20, Y0 + 8, 120, 30 } }, "CONTROL" });
         /* the plugin's own keys: PHONE, FADERS, FINISH (dark), LCD (blue) */
-        auto *ph = button("phone", x + 70, Y0 + 72, "phone", {}, [&S] { return S.proc.remote.isEnabled() ? 1.0f : 0.0f; }, 3);
+        auto *ph = button("phone", x + 55, Y0 + 72, "phone", {}, [&S] { return S.proc.remote.isEnabled() ? 1.0f : 0.0f; }, 3);
         ph->onPress = [&S, ph] { S.proc.remote.showPanel(*ph); };
         ph->ledAt = { 0, -27 };
-        button("faders", x + 160, Y0 + 72, "faders", [&S] { S.setPalette(true); }, [] { return 0.0f; }, 3)->ledAt = { 0, -27 };
-        button("finish", x + 250, Y0 + 72, "dark", [&S] { S.setFinish(S.finish() ? 0 : 1); }, [&S] { return S.finish() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
-        button("lcd", x + 340, Y0 + 72, "blue lcd", [&S, &P] { S.setLcd(P.uiLcd.load() ? 0 : 1); }, [&P] { return P.uiLcd.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("faders", x + 125, Y0 + 72, "faders", [&S] { S.setPalette(true); }, [] { return 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("finish", x + 195, Y0 + 72, "dark", [&S] { S.setFinish(S.finish() ? 0 : 1); }, [&S] { return S.finish() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("tint", x + 340, Y0 + 72, "orange", [&S, &P] { S.setTint(P.uiTint.load() ? 0 : 1); }, [&P] { return P.uiTint.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("lcd", x + 268, Y0 + 72, "blue lcd", [&S, &P] { S.setLcd(P.uiLcd.load() ? 0 : 1); }, [&P] { return P.uiLcd.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
         line(x + 20, Y0 + 150, x + w - 20, Y0 + 150, 1.2f, 3);
 
         /* CLOCK: the tempo, the arpeggiator */
@@ -379,16 +396,16 @@ void PanelView::build()
         button("compare", x + 502, by, "compare", [&S, &P] { P.toggleCompare(); S.lastTouched = -1; }, [&P] { return P.comparing ? 1.0f : 0.0f; }, 0)->ledAt = { 0, -27 };
         auto *st = button("store", x + 592, by, "store", [&S] { S.startWrite(); }, [] { return 0.0f; }, 0);
         st->red = true; st->ledAt = {};
-        /* the ribbon and its HOLD */
-        const juce::Rectangle<float> rib(x + 30, Y0 + 700, w - 150, 70);
+        /* the ribbon and its HOLD: along the panel's bottom, long */
+        const juce::Rectangle<float> rib(150.0f, Y_RIB, 2500.0f, 70.0f);
         ribbonR = { rib, rib + off };
         auto *rb = new Ribbon(S, P_RIBBON);
         owned.emplace_back(rb); addAndMakeVisible(rb); controls.push_back(rb);
         place(rb, rib.expanded(0, 6).toNearestInt());
         text(rib.getX() + 4, rib.getY() - 8, "ribbon", LS - 2.0f, 0, 0);
-        button("hold", x + w - 62, Y0 + 735, "hold", [rb] { rb->hold = !rb->hold; if (!rb->hold) rb->setValue(0.0f); }, [rb] { return rb->hold ? 1.0f : 0.0f; }, 0)->ledAt = { 0, -27 };
+        button("hold", 2730.0f, Y_RIB + 35.0f, "hold", [rb] { rb->hold = !rb->hold; if (!rb->hold) rb->setValue(0.0f); }, [rb] { return rb->hold ? 1.0f : 0.0f; }, 0)->ledAt = { 0, -27 };
         /* the brand: over two dunes */
-        brandR = { { x + 40, Y0 + 800, w - 80, 100 }, juce::Rectangle<float>(x + 40, Y0 + 800, w - 80, 100) + off };
+        brandR = { { 1930.0f, 1040.0f, 900.0f, 330.0f }, { 1930.0f, 1040.0f, 900.0f, 330.0f } };
     }
 
     /* ================================================================ FILTER 1, FILTER 2 (from here: under the left half in two rows) */
@@ -435,10 +452,11 @@ void PanelView::build()
 
     /* ================================================================ ENV 1, 2, 3 */
     {
-        const float x = X_ENV, w = 890, rh = 290;
+        off = {};
+        const float w = 890, rh = RH;
         const char *nm[3] = { "ENV 1  PITCH", "ENV 2  FILTER", "ENV 3  AMP" };
         for (int e = 0; e < 3; e++) {
-            const float y0 = Y0 + (rh + 15.0f) * (float)e;
+            const float x = e == 1 ? X_C2 : 30.0f, y0 = Y2 + (e == 2 ? rh + 15.0f : 0.0f);
             const int b = P_E1_DELAY + DR_ENVP * e;
             field({ x, y0, w, rh }, 26.0f);
             tab(x + 115, y0 + 34, nm[e], 1, true, { x, y0, w, rh });
@@ -461,13 +479,14 @@ void PanelView::build()
 
     /* ================================================================ VOICE */
     {
-        const float x = X_VOICE, w = 180;
-        field({ x, Y0, w, 720 }, 22.0f);
-        tab(x + w * 0.5f, Y0 + 34, "VOICE", 1, true, { x, Y0, w, Y1 - Y0 });
-        knob(fixed(P_PAN), "pan", x + 90, Y0 + 150, KM, true, 1);
-        knob(fixed(P_SPREAD), "spread", x + 90, Y0 + 310, KS, false, 1);
-        knob(fixed(P_LEVEL), "level", x + 90, Y0 + 490, 84, false, 1);
-        plaque = { { x + 90, Y0 + 830 }, c2(x + 90, Y0 + 830) };
+        /* (a row of its own, beside ENV 3) */
+        const float x = X_C2, y0 = Y2 + RH + 15.0f, w = 890;
+        field({ x, y0, w, RH }, 26.0f);
+        tab(x + 115, y0 + 34, "VOICE", 1, true, { x, y0, w, RH });
+        knob(fixed(P_PAN), "pan", x + 245, y0 + 175, KM, true, 1);
+        knob(fixed(P_SPREAD), "spread", x + 445, y0 + 175, KM, false, 1);
+        knob(fixed(P_LEVEL), "level", x + 680, y0 + 165, 84, false, 1);
+        plaque = { { 2740.0f, 1480.0f }, { 2740.0f, 1480.0f } };
     }
     off = {};
 }
@@ -489,7 +508,7 @@ juce::Image PanelView::makeCoat(bool k, int fin, float s, const std::atomic<bool
     pr(1620, 590, 8.5f, 0.1f, 14, false); pr(1900, 680, 9.0f, 0.8f, 15, false); pr(3030, 870, 8.0f, -0.6f, 16, true);
     pr(1010, 470, 8.5f, 0.3f, 17, false); pr(3860, 600, 8.0f, 0.9f, 18, true);
     std::vector<dr_art::Zone> zones;
-    const Colour fc = fin ? FIELD_DARK : FIELD_LIGHT, sc = fin ? SLAB_DARK : SLAB_LIGHT;
+    const Colour fc = FIELD[tint][fin ? 1 : 0], sc = fin ? SLAB_DARK : SLAB_LIGHT;
     /* the fields as the original prints them: not boxes but shapes grown round the controls - a spine through the
      * section's main knobs (down a column, or along a row), a round pad under each knob, bridges to the spine, a big
      * disc round OSC's and FILTER's big knob with spokes to the keys and knobs round it; all one flowing shape */
@@ -546,8 +565,9 @@ juce::Image PanelView::makeCoat(bool k, int fin, float s, const std::atomic<bool
         const bool down = area.getHeight() > area.getWidth() * 1.4f;
         float big = 0.0f;
         for (auto &q : kn) big = juce::jmax(big, q.second);
+        const float mainR = down ? big - 1.0f : big * 0.7f;   /* (a row: its middle-sized knobs on it too) */
         std::vector<juce::Point<float>> on;
-        for (auto &q : kn) if (q.second >= big - 1.0f) on.push_back(q.first);
+        for (auto &q : kn) if (q.second >= mainR) on.push_back(q.first);
         float lo = 1e9f, hi = -1e9f, at = 0.0f;
         for (auto &p : on) { lo = juce::jmin(lo, down ? p.y : p.x); hi = juce::jmax(hi, down ? p.y : p.x); at += down ? p.x : p.y; }
         at /= (float)on.size();
@@ -558,7 +578,7 @@ juce::Image PanelView::makeCoat(bool k, int fin, float s, const std::atomic<bool
         } else
             zones.push_back({ { area.getX() + 20.0f, at - sw * 0.5f, area.getWidth() - 40.0f, sw }, sw * 0.5f, fc, 36.0f, g });
         for (auto &q : kn) {
-            const bool main = q.second >= big - 1.0f;
+            const bool main = q.second >= mainR;
             if (!down && !main) continue;              /* (a row's small knobs stay on the metal, as on the original) */
             zones.push_back({ circle(q.first, q.second + (main ? 24.0f : 18.0f)), q.second + (main ? 24.0f : 18.0f), fc, 36.0f, g });
             if (!main) chain(zones, q.first, down ? juce::Point<float>(at, q.first.y) : juce::Point<float>(q.first.x, at), 15.0f, fc, g);
@@ -681,7 +701,6 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
        capitals, white with a dark rim */
     {
         auto r = brandR.at(k);
-        if (k) r = juce::Rectangle<float>(1815.0f, 1470.0f, 370.0f, 180.0f);
         auto shape = [](const juce::String &s, juce::Font f, float stretch) {
             juce::GlyphArrangement ga;
             ga.addLineOfText(f, s, 0.0f, 0.0f);
@@ -692,9 +711,9 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         };
         juce::Path sd = shape("SD", F.heading(r.getHeight() * 1.25f), 1.05f);
         sd.scaleToFit(r.getX() + r.getWidth() * 0.18f, r.getY() - r.getHeight() * 0.12f, r.getWidth() * 0.72f, r.getHeight() * 1.12f, true);
-        g.setColour(FIELD_LIGHT.darker(0.35f).withAlpha(0.6f));
+        g.setColour(FIELD[tint][0].darker(0.35f).withAlpha(0.6f));
         g.strokePath(sd, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved));
-        g.setColour(finish == 1 ? FIELD_DARK : FIELD_LIGHT);
+        g.setColour(FIELD[tint][finish == 1 ? 1 : 0]);
         g.fillPath(sd);
         juce::Path name = shape("OASE", F.heading(r.getHeight() * 0.42f).withExtraKerningFactor(0.08f), 1.55f);
         name.scaleToFit(r.getX(), r.getCentreY() - r.getHeight() * 0.2f, r.getWidth(), r.getHeight() * 0.36f, true);
