@@ -181,6 +181,7 @@ public:
     void renderFaceNow(float scale);
     void setLayout(bool compact);
     void setFinish(int f);                   /* the coat made again */
+    void setTint(int t);                     /* NEON CYAN (0) or NEON ORANGE (1): the coat made again */
     bool isCompact() const { return compact; }
     float width() const { return compact ? WC : W; }
     float height() const { return compact ? HC : H; }
@@ -202,7 +203,6 @@ private:
     bool compact = false;
     int finish = 0;
     int tint = 0;                            /* (the fields: 0 NEON CYAN, 1 NEON ORANGE) */
-    void setTint(int t);
     juce::Point<float> off;                  /* (while building: what the two-row view moves the part being placed by) */
     template <class T> struct Two { T n, c; const T &at(bool k) const { return k ? c : n; } };
     std::vector<std::unique_ptr<juce::Component>> owned;
