@@ -19,7 +19,7 @@ Colour inkOf(int finish) { return finish ? Colour(0xffd2cec4) : Colour(0xff1f223
 Colour titleOf(int finish) { return finish ? Colour(0xffd8b77a) : Colour(0xff232a56); }
 Colour C_INK = Colour(0xff1f2230);
 constexpr float FW = 64.0f, LW = 104.0f, SW = 150.0f;   /* a fader's column, an LED list's, a window's */
-constexpr float UTOP = 12.0f, HEADH = 112.0f, BOTTOM = 26.0f, SIDE = 40.0f, GAP = 0.0f, GAPV = 0.0f;
+constexpr float UTOP = 12.0f, HEADH = 172.0f, BOTTOM = 26.0f, SIDE = 40.0f, GAP = 0.0f, GAPV = 0.0f;
 juce::uint32 hashOf(const juce::String &s, int x, int y) { return (juce::uint32)s.hashCode() * 2654435761u ^ (juce::uint32)(x * 73856093 ^ y * 19349663); }
 }
 
@@ -153,7 +153,8 @@ void Palette::layout(float width, float height)
     /* the head: the name, the display (the same as the rack's: click for the programs, the wheel steps), PANEL, 4:3 */
     head = { SIDE, UTOP + 12.0f, w - 2 * SIDE, HEADH - 8.0f };
     {
-        const float vh = 92.0f, vw = vh * (float)Lcd::DW / (float)Lcd::DH;
+        const float vh = 148.0f;               /* (big enough to read: the same pages as the rack's) */
+        const float vw = vh * (float)Lcd::DW / (float)Lcd::DH;
         lcd.setBounds((int)std::lround(head.getCentreX() - vw * 0.5f), (int)std::lround(head.getCentreY() - vh * 0.5f), (int)vw, (int)vh);
         float bx = head.getRight() - 70.0f, by = head.getCentreY() - 12.0f;
         back.setBounds((int)(bx - 50), (int)(by - 50), 100, 100);

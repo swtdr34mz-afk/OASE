@@ -742,7 +742,9 @@ DrEditor::~DrEditor() { DrProcessor::rememberUi(proc.uiScale.load(), proc.uiScal
 
 void DrEditor::resized()
 {
-    help.place(0.5f, 0.03f, 0.011f);
+    /* the help key: over the panel's top middle; on the fader page left of PANEL, clear of the display */
+    if (shell.paletteOpen()) help.place(0.925f, 0.055f, 0.011f);
+    else help.place(0.5f, 0.03f, 0.011f);
     float s = (float)getWidth() / (float)shell.layoutW();
     shell.setTransform(juce::AffineTransform::scale(s));
     if (ready) proc.uiScaleCompact.store(s);

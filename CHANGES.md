@@ -5,6 +5,7 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- Fader page: the display twice as large and easy to read; the help key no longer sits on top of it
 
 ## 0.2.1
 - Panel light: a softbox up on the left - soft shadows falling down to the right, no longer cut off under the big knobs; the knob names sit a little lower; more room at the bottom of the CONTROL section; the swtdr34mz tag now sits over the EFFECTS
