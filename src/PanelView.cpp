@@ -488,7 +488,7 @@ void PanelView::build()
         knob(fixed(P_PAN), "pan", x + 245, y0 + 175, KM, true, 1);
         knob(fixed(P_SPREAD), "spread", x + 445, y0 + 175, KM, false, 1);
         knob(fixed(P_LEVEL), "level", x + 680, y0 + 165, 84, false, 1);
-        plaque = { { 2740.0f, 1480.0f }, { 2740.0f, 1480.0f } };
+        plaque = { { X_MID + 330.0f, Y0 + 62.0f }, { X_MID + 330.0f, Y0 + 62.0f } };   /* (the maker's tag: over the EFFECTS, centred in the room the middle leaves at the top) */
     }
     off = {};
 }
@@ -856,7 +856,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         g.setColour(ink(0).withAlpha(0.85f));
         g.drawSingleLineText(sub, (int)std::lround(r.getCentreX() - sw * 0.5f), (int)std::lround(r.getBottom() + 26.0f));
     }
-    /* the maker's tag, bottom right */
+    /* the maker's tag, over the EFFECTS */
     if (tag.isValid()) {
         float pw = 150.0f, ph = pw * (float)tag.getHeight() / (float)juce::jmax(1, tag.getWidth());
         auto r = juce::Rectangle<float>(pw, ph).withCentre(plaque.at(k));
