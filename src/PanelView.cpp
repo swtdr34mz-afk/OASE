@@ -256,7 +256,7 @@ void PanelView::build()
         button("faders", x + 125, Y0 + 72, "faders", [&S] { S.setPalette(true); }, [] { return 0.0f; }, 3)->ledAt = { 0, -27 };
         button("finish", x + 195, Y0 + 72, "dark", [&S] { S.setFinish(S.finish() ? 0 : 1); }, [&S] { return S.finish() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
         button("tint", x + 340, Y0 + 72, "orange", [&S, &P] { S.setTint(P.uiTint.load() ? 0 : 1); }, [&P] { return P.uiTint.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
-        button("lcd", x + 268, Y0 + 72, "blue lcd", [&S, &P] { S.setLcd(P.uiLcd.load() ? 0 : 1); }, [&P] { return P.uiLcd.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
+        button("lcd", x + 268, Y0 + 72, "lcd", [&S, &P] { S.setLcd(P.uiLcd.load() ? 0 : 1); }, [&P] { return P.uiLcd.load() ? 1.0f : 0.0f; }, 3)->ledAt = { 0, -27 };
         line(x + 20, Y0 + 150, x + w - 20, Y0 + 150, 1.2f, 3);
 
         /* CLOCK: the tempo, the arpeggiator */
