@@ -493,7 +493,8 @@ Shell::Shell(DrProcessor &p) : proc(p), palette(*this), panel(*this)
     addChildComponent(palette);
     addAndMakeVisible(panel);
     panel.setFinish(proc.uiFinish.load());
-    panel.setLayout(proc.uiLayout.load() == 1);
+    panel.setLayout(true);                            /* (one format: the two rows) */
+    proc.uiLayout.store(1);
     palette.layout(panel.width(), panel.height());
     palette.setVisible(paletteOpen());
     panel.setVisible(!paletteOpen());
@@ -710,7 +711,7 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
 /* the window's shape for the layout (the long top, or compact), at the scale kept for it */
 void DrEditor::fitLayout()
 {
-    const bool compact = proc.uiLayout.load() == 1;
+    const bool compact = true;                         /* (one format: the two rows) */
     const float W = (float)shell.layoutW(), H = (float)shell.layoutH();
     float s = juce::jlimit(0.2f, 1.0f, compact ? proc.uiScaleCompact.load() : proc.uiScale.load());
     /* (never bigger than the screen: the first time as large as it allows - 90 % of its width, 85 % of its height) */
@@ -732,5 +733,5 @@ void DrEditor::resized()
     help.place(0.5f, 0.03f, 0.011f);
     float s = (float)getWidth() / (float)shell.layoutW();
     shell.setTransform(juce::AffineTransform::scale(s));
-    if (ready) (proc.uiLayout.load() == 1 ? proc.uiScaleCompact : proc.uiScale).store(s);
+    if (ready) proc.uiScaleCompact.store(s);
 }
