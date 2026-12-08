@@ -42,17 +42,32 @@ void PFader::paint(juce::Graphics &g)
         g.setColour(Colour(0x40281e0a)); g.fillRect(st.getX() + 1.0f, st.getBottom() - 5.0f, st.getWidth() - 2.0f, 4.0f);
         return;
     }
-    /* no two caps sit quite the same: a hair to one side, one or two a little tilted, the grip of some rubbed shiny */
-    const float jx = ((float)(hs % 7u) - 3.0f) * 0.25f, tilt = (hs % 9u == 0) ? ((hs >> 8) % 2u ? 0.03f : -0.025f) : 0.0f;
+    /* no two caps sit quite the same: each a hair to one side and a little turned on its stem, some more than others;
+       each worn its own way (how much it was used: a thumb's shine, grime in the grip, a chip) */
+    juce::Random cr0((juce::int64)hs);
+    const float jx = (cr0.nextFloat() - 0.5f) * 3.0f, jy = (cr0.nextFloat() - 0.5f) * 1.6f;
+    const float tilt = (cr0.nextFloat() - 0.5f) * (cr0.nextFloat() < 0.25f ? 0.09f : 0.035f);
+    const float use = std::pow(cr0.nextFloat(), 0.8f);
     auto img = dr_art::cap(hs, sc, (float)getX() + t.getCentreX(), (float)getY() + t.getCentreY());
-    juce::Rectangle<float> cr(t.getCentreX() - dr_art::CAP_CX + jx, y - dr_art::CAP_CY, dr_art::CAP_W, dr_art::CAP_H);
+    juce::Rectangle<float> cr(t.getCentreX() - dr_art::CAP_CX + jx, y - dr_art::CAP_CY + jy, dr_art::CAP_W, dr_art::CAP_H);
     juce::Graphics::ScopedSaveState ss(g);
     if (tilt != 0.0f) g.addTransform(juce::AffineTransform::rotation(tilt, cr.getCentreX(), cr.getCentreY()));
     g.drawImage(img, cr, juce::RectanglePlacement::stretchToFit);
-    if (hs % 4u == 1u) {
-        /* a thumb's polish on the grip */
-        juce::ColourGradient p(Colour(0x1cffffff), cr.getCentreX(), cr.getY() + 18.0f, Colour(0x00ffffff), cr.getCentreX() + 12.0f, cr.getY() + 18.0f, true);
-        g.setGradientFill(p); g.fillEllipse(cr.getCentreX() - 12.0f, cr.getY() + 13.0f, 24.0f, 10.0f);
+    {
+        /* a thumb's polish on the grip, as much as it was used; grime pressed into the grip's lower edge */
+        const float tx = cr.getCentreX() + (cr0.nextFloat() - 0.5f) * 6.0f;
+        juce::ColourGradient p(Colour(0xffffffff).withAlpha(0.03f + 0.12f * use), tx, cr.getY() + 18.0f, Colour(0x00ffffff), tx + 12.0f, cr.getY() + 18.0f, true);
+        g.setGradientFill(p); g.fillEllipse(tx - 12.0f, cr.getY() + 13.0f, 24.0f, 10.0f);
+        g.setColour(Colour(0xff2a2216).withAlpha(0.06f + 0.16f * use));
+        g.fillRoundedRectangle(cr.getX() + dr_art::CAP_CX - 16.0f, cr.getY() + dr_art::CAP_CY + 7.0f, 32.0f, 2.2f, 1.0f);
+        for (int i = 0; i < 3 + (int)(use * 6.0f); i++) {              /* (dust in the grip) */
+            g.setColour(Colour(0xffd8d2c4).withAlpha(0.12f + 0.2f * cr0.nextFloat()));
+            g.fillEllipse(cr.getX() + dr_art::CAP_CX - 16.0f + cr0.nextFloat() * 32.0f, cr.getY() + dr_art::CAP_CY - 6.0f + cr0.nextFloat() * 14.0f, 0.9f, 0.7f);
+        }
+        if (cr0.nextFloat() < 0.18f) {                                  /* (a small chip at a corner) */
+            const float cx = cr0.nextFloat() < 0.5f ? cr.getX() + dr_art::CAP_CX - 17.5f : cr.getX() + dr_art::CAP_CX + 16.0f;
+            g.setColour(Colour(0x50d0d0d0)); g.fillEllipse(cx, cr.getY() + dr_art::CAP_CY - 9.0f, 1.6f, 1.2f);
+        }
     }
 }
 void PFader::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = norm(); begin(); }
@@ -333,6 +348,34 @@ void Palette::paint(juce::Graphics &g)
             }
             if (k % 4 == 2) dr_art::scratch(b, { bands[k].r.getX() + bands[k].r.getWidth() * (0.25f + 0.5f * rnd.nextFloat()), bands[k].r.getBottom() - 40.0f },
                                              -0.2f + 0.4f * rnd.nextFloat(), 18.0f + 30.0f * rnd.nextFloat(), 0.15f, 0.35f, (juce::uint32)(0x5C0u + k));
+        }
+        /* years on the whole surface: fine scratches mostly along the grain, dull scuffs, and a light dust (between the
+           parts: the faders are drawn over this; the display's glass is kept clean of it) */
+        {
+            juce::Random wr(0x0A5E7u);
+            const auto keep = lcd.getBounds().toFloat().expanded(14.0f);
+            for (int i = 0; i < 90; i++) {
+                const float x = wr.nextFloat() * w, y = top + wr.nextFloat() * (h - top);
+                if (keep.contains(x, y)) continue;
+                const float len = 6.0f + 50.0f * wr.nextFloat() * wr.nextFloat(), ang = (wr.nextFloat() - 0.5f) * (wr.nextFloat() < 0.75f ? 0.3f : 2.6f);
+                const float dx = std::cos(ang) * len, dy = std::sin(ang) * len;
+                b.setColour(juce::Colours::white.withAlpha((fin ? 0.03f : 0.06f) + 0.05f * wr.nextFloat()));
+                b.drawLine(x, y, x + dx, y + dy, 0.5f + 0.5f * wr.nextFloat());
+                b.setColour(juce::Colours::black.withAlpha(0.03f + 0.03f * wr.nextFloat()));
+                b.drawLine(x + 0.5f, y + 0.8f, x + dx + 0.5f, y + dy + 0.8f, 0.5f);
+            }
+            for (int i = 0; i < 9; i++) {
+                const float cx = wr.nextFloat() * w, cy = top + wr.nextFloat() * (h - top), rx = 50.0f + 90.0f * wr.nextFloat(), ry = rx * (0.3f + 0.3f * wr.nextFloat());
+                juce::ColourGradient rub(juce::Colours::black.withAlpha(fin ? 0.03f : 0.022f), cx, cy, juce::Colours::transparentBlack, cx + rx, cy, true);
+                b.setGradientFill(rub); b.fillEllipse(cx - rx, cy - ry, rx * 2.0f, ry * 2.0f);
+            }
+            for (int i = 0; i < 1400; i++) {
+                const float x = wr.nextFloat() * w, y = top + wr.nextFloat() * (h - top);
+                if (keep.contains(x, y)) continue;
+                const float s = wr.nextFloat() < 0.92f ? 0.5f + 0.6f * wr.nextFloat() : 1.1f + 1.0f * wr.nextFloat();
+                b.setColour((wr.nextFloat() < 0.75f ? Colour(0xffe8e2d4) : Colour(0xff4a4236)).withAlpha(0.10f + 0.18f * wr.nextFloat()));
+                b.fillEllipse(x, y, s, s * (0.6f + 0.6f * wr.nextFloat()));
+            }
         }
         /* the sections: framed in black like the rack's, their names in their colour */
         for (auto &bd : bands) {

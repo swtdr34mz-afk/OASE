@@ -403,8 +403,47 @@ void Lcd::paint(juce::Graphics &g)
     /* (the backlight a little uneven, brighter in the middle) */
     juce::ColourGradient vign(Colour(0x00000000), r.getCentreX(), r.getCentreY(), Colour(0x30000000), r.getX(), r.getY(), true);
     g.setGradientFill(vign); g.fillRect(r);
-    dr_art::vfdGlass(g, r);
-    dr_art::glassScratch(g, { r.getX() + r.getWidth() * 0.1f, r.getBottom() - 6 }, { r.getX() + r.getWidth() * 0.28f, r.getY() + 9 }, 0.35f, 0x5A11u);
+    /* the glass over it (as on F1VE / PROBLEM 6): the room's window far out of focus, the softbox's wide soft band from
+       the top left, the top a touch brighter, its lip lit, its foot in the bezel's shadow; a little dust, mostly at the edges */
+    {
+        juce::Graphics::ScopedSaveState gs(g);
+        g.reduceClipRegion(r.toNearestInt());
+        const float gw = r.getWidth(), gh = r.getHeight();
+        {
+            const float cx = r.getX() + gw * 0.78f, cy = r.getY() + gh * 0.05f;
+            juce::ColourGradient win(Colour(0xffe6efff).withAlpha(0.08f), cx, cy, Colour(0xffe6efff).withAlpha(0.0f), cx + gw * 0.28f, cy, true);
+            win.addColour(0.45, Colour(0xffe6efff).withAlpha(0.04f));
+            g.setGradientFill(win);
+            g.fillEllipse(juce::Rectangle<float>(gw * 0.56f, gh * 0.9f).withCentre({ cx, cy }));
+        }
+        {
+            juce::Graphics::ScopedSaveState s2(g);
+            g.addTransform(juce::AffineTransform::shear(-0.55f, 0.0f).translated(gh * 0.55f * 0.5f + r.getY() * 0.55f, 0.0f));
+            const float bx = r.getX() + gw * 0.28f, bw = gw * 0.32f;
+            juce::ColourGradient band(juce::Colours::white.withAlpha(0.0f), bx - bw * 0.5f, 0.0f, juce::Colours::white.withAlpha(0.0f), bx + bw * 0.5f, 0.0f, false);
+            band.addColour(0.30, juce::Colours::white.withAlpha(0.025f));
+            band.addColour(0.50, juce::Colours::white.withAlpha(0.065f));
+            band.addColour(0.70, juce::Colours::white.withAlpha(0.025f));
+            g.setGradientFill(band);
+            g.fillRect(juce::Rectangle<float>(bx - bw * 0.5f, r.getY(), bw, gh));
+        }
+        g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.06f), 0.0f, r.getY(), juce::Colours::transparentWhite, 0.0f, r.getY() + gh * 0.5f, false));
+        g.fillRect(r);
+        g.setColour(juce::Colours::white.withAlpha(0.14f));
+        g.drawHorizontalLine((int)r.getY() + 1, r.getX() + 2.0f, r.getRight() - 2.0f);
+        g.setGradientFill(juce::ColourGradient(juce::Colours::black.withAlpha(0.35f), 0.0f, r.getBottom(), juce::Colours::transparentBlack, 0.0f, r.getBottom() - 4.0f, false));
+        g.fillRect(r.withTop(r.getBottom() - 4.0f));
+        juce::Random rnd(4711);
+        const float gk = juce::jmax(1.0f, gw / 320.0f);
+        for (int i = 0; i < 40; i++) {
+            const float x = r.getX() + rnd.nextFloat() * gw, y = r.getY() + rnd.nextFloat() * gh;
+            const float edge = juce::jmin(juce::jmin(x - r.getX(), r.getRight() - x), juce::jmin(y - r.getY(), r.getBottom() - y));
+            if (edge > 18.0f * gk && rnd.nextFloat() < 0.7f) continue;
+            const float s = (rnd.nextFloat() < 0.9f ? 0.6f + rnd.nextFloat() * 0.6f : 1.3f + rnd.nextFloat() * 0.8f) * juce::jmin(gk, 1.6f);
+            g.setColour(juce::Colours::white.withAlpha(0.10f + rnd.nextFloat() * 0.14f));
+            g.fillEllipse(x, y, s, s * (0.7f + rnd.nextFloat() * 0.5f));
+        }
+    }
 }
 
 int Lcd::cellAt(juce::Point<int> p, int &row) const
