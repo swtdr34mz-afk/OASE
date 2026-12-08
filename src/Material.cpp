@@ -260,7 +260,7 @@ Image capKnob(float d, juce::uint32 seed, float scale, float wear, bool big)
     /* the original's knob: a few deep rounded flutes (not a fine knurl), the big ones standing on a flared,
        scalloped foot; a flat matte white cap */
     const int FL = big ? 10 : 9;
-    const float Rf = big ? R * 1.17f : R;                  /* (the big one's foot) */
+    const float Rf = big ? R * 1.1f : R;                  /* (the big one's foot) */
     auto lobe = [](float ang, int n) { return 0.5f + 0.5f * std::cos(ang * (float)n); };   /* 1 on a flute's crest */
     auto edgeAt = [&](float ang) { return R * (0.915f + 0.085f * std::sqrt(lobe(ang, FL))); };
     /* the shadow on the panel: soft and long, away from the lamp (down and to the left) */
@@ -298,12 +298,12 @@ Image capKnob(float d, juce::uint32 seed, float scale, float wear, bool big)
                         float t = r / Rc;
                         float slope = 0.04f * t + 1.6f * std::pow(smooth(0.86f, 1.0f, t), 2.0f);
                         n = norm3({ x / (r + 1e-4f) * slope, y / (r + 1e-4f) * slope, 1.0f });
-                        float g0 = 0.86f * capTone;
-                        alb[0] = g0 * (1.0f + yellow * 0.5f); alb[1] = g0 * (0.975f); alb[2] = g0 * (0.9f - yellow * 1.6f);
+                        float g0 = 0.84f * capTone;
+                        alb[0] = g0 * (1.0f + yellow * 0.2f); alb[1] = g0 * 0.99f; alb[2] = g0 * (0.975f - yellow * 0.5f);   /* (white, a touch grey; years warm it a little) */
                         /* (a rim where the cap sits in the skirt) */
                         if (t > 0.95f) { float k = 1.0f - 0.5f * smooth(0.95f, 1.0f, t); alb[0] *= k; alb[1] *= k; alb[2] *= k; }
                         /* (a faint swirl of the mould on the flat) */
-                        float sw = 0.015f * std::sin(r * 1.7f + ang0 * 3.0f);
+                        float sw = 0.003f * std::sin(r * 0.9f + ang0 * 2.0f);
                         alb[0] += sw; alb[1] += sw; alb[2] += sw;
                         shin = 14.0f; ks = 0.07f;
                     } else if (r <= edgeAt(ang0)) {
@@ -336,12 +336,12 @@ Image capKnob(float d, juce::uint32 seed, float scale, float wear, bool big)
                             alb[0] = alb[1] = alb[2] = g0;
                             shin = 18.0f; ks = 0.12f;
                         } else if (big) {
-                            float yf = y - side * 1.3f, rf = std::sqrt(x * x + yf * yf), af = std::atan2(yf, x);
-                            float ef = Rf * (0.955f + 0.045f * std::sqrt(lobe(af, 24)));
+                            float yf = y - side * 0.9f, rf = std::sqrt(x * x + yf * yf), af = std::atan2(yf, x);
+                            float ef = Rf * (0.975f + 0.025f * std::sqrt(lobe(af, 20)));
                             if (rf > ef) continue;
                             float t = juce::jlimit(0.0f, 1.0f, (rf - R * 0.9f) / (ef - R * 0.9f));
                             float slope = 0.45f + 0.9f * t * t;
-                            float dl = -std::sin(af * 24.0f) * 12.0f;
+                            float dl = -std::sin(af * 20.0f) * 5.0f;
                             n = norm3({ x / (rf + 1e-4f) * slope - std::sin(af) * dl * 0.03f, yf / (rf + 1e-4f) * slope + std::cos(af) * dl * 0.03f, 1.0f });
                             alb[0] = alb[1] = alb[2] = 0.062f * tone;
                             shin = 16.0f; ks = 0.1f;
