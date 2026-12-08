@@ -433,14 +433,31 @@ void Lcd::paint(juce::Graphics &g)
         g.drawHorizontalLine((int)r.getY() + 1, r.getX() + 2.0f, r.getRight() - 2.0f);
         g.setGradientFill(juce::ColourGradient(juce::Colours::black.withAlpha(0.35f), 0.0f, r.getBottom(), juce::Colours::transparentBlack, 0.0f, r.getBottom() - 4.0f, false));
         g.fillRect(r.withTop(r.getBottom() - 4.0f));
+        {   /* the studio's ceiling lamp, seen in the glass: a round shade far out of focus up on the left - a soft warm
+               core, a wide halo, and the faint ghost the glass's back face throws a little lower */
+            const float lx = r.getX() + gw * 0.20f, ly = r.getY() + gh * 0.16f, lr = gh * 0.30f;
+            juce::ColourGradient halo(Colour(0xfffff3df).withAlpha(0.13f), lx, ly, Colour(0xfffff3df).withAlpha(0.0f), lx + lr * 2.2f, ly, true);
+            halo.addColour(0.35, Colour(0xfffff3df).withAlpha(0.05f));
+            g.setGradientFill(halo);
+            g.fillEllipse(juce::Rectangle<float>(lr * 4.4f, lr * 3.4f).withCentre({ lx, ly }));
+            juce::ColourGradient core(Colour(0xfffffaf0).withAlpha(0.30f), lx, ly, Colour(0xfffffaf0).withAlpha(0.0f), lx + lr, ly, true);
+            core.addColour(0.45, Colour(0xfffffaf0).withAlpha(0.16f));
+            g.setGradientFill(core);
+            g.fillEllipse(juce::Rectangle<float>(lr * 2.0f, lr * 1.55f).withCentre({ lx, ly }));
+            juce::ColourGradient ghost(Colour(0xfffff3df).withAlpha(0.05f), lx + lr * 0.25f, ly + lr * 0.5f, Colour(0x00fff3df), lx + lr * 0.25f + lr * 0.8f, ly + lr * 0.5f, true);
+            g.setGradientFill(ghost);
+            g.fillEllipse(juce::Rectangle<float>(lr * 1.6f, lr * 1.2f).withCentre({ lx + lr * 0.25f, ly + lr * 0.5f }));
+        }
         juce::Random rnd(4711);
         const float gk = juce::jmax(1.0f, gw / 320.0f);
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 110; i++) {
             const float x = r.getX() + rnd.nextFloat() * gw, y = r.getY() + rnd.nextFloat() * gh;
             const float edge = juce::jmin(juce::jmin(x - r.getX(), r.getRight() - x), juce::jmin(y - r.getY(), r.getBottom() - y));
-            if (edge > 18.0f * gk && rnd.nextFloat() < 0.7f) continue;
+            if (edge > 18.0f * gk && rnd.nextFloat() < 0.45f) continue;
+            /* (dust near the lamp's reflection catches its light) */
+            const float lit = juce::jmax(0.0f, 1.0f - juce::Point<float>(x, y).getDistanceFrom({ r.getX() + gw * 0.20f, r.getY() + gh * 0.16f }) / (gh * 0.8f));
             const float s = (rnd.nextFloat() < 0.9f ? 0.6f + rnd.nextFloat() * 0.6f : 1.3f + rnd.nextFloat() * 0.8f) * juce::jmin(gk, 1.6f);
-            g.setColour(juce::Colours::white.withAlpha(0.10f + rnd.nextFloat() * 0.14f));
+            g.setColour(juce::Colours::white.withAlpha(0.08f + rnd.nextFloat() * 0.12f + 0.25f * lit));
             g.fillEllipse(x, y, s, s * (0.7f + rnd.nextFloat() * 0.5f));
         }
     }
