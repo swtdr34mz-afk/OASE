@@ -436,15 +436,16 @@ void Lcd::paint(juce::Graphics &g)
         {   /* the studio's ceiling lamp, seen in the glass: a round shade far out of focus up on the left - a soft warm
                core, a wide halo, and the faint ghost the glass's back face throws a little lower */
             const float lx = r.getX() + gw * 0.20f, ly = r.getY() + gh * 0.16f, lr = gh * 0.30f;
-            juce::ColourGradient halo(Colour(0xfffff3df).withAlpha(0.13f), lx, ly, Colour(0xfffff3df).withAlpha(0.0f), lx + lr * 2.2f, ly, true);
-            halo.addColour(0.35, Colour(0xfffff3df).withAlpha(0.05f));
+            juce::ColourGradient halo(Colour(0xfffff3df).withAlpha(0.22f), lx, ly, Colour(0xfffff3df).withAlpha(0.0f), lx + lr * 2.2f, ly, true);
+            halo.addColour(0.35, Colour(0xfffff3df).withAlpha(0.09f));
             g.setGradientFill(halo);
             g.fillEllipse(juce::Rectangle<float>(lr * 4.4f, lr * 3.4f).withCentre({ lx, ly }));
-            juce::ColourGradient core(Colour(0xfffffaf0).withAlpha(0.30f), lx, ly, Colour(0xfffffaf0).withAlpha(0.0f), lx + lr, ly, true);
-            core.addColour(0.45, Colour(0xfffffaf0).withAlpha(0.16f));
+            juce::ColourGradient core(Colour(0xffffffff).withAlpha(0.62f), lx, ly, Colour(0xfffffaf0).withAlpha(0.0f), lx + lr, ly, true);
+            core.addColour(0.30, Colour(0xfffffaf0).withAlpha(0.42f));
+            core.addColour(0.65, Colour(0xfffffaf0).withAlpha(0.14f));
             g.setGradientFill(core);
             g.fillEllipse(juce::Rectangle<float>(lr * 2.0f, lr * 1.55f).withCentre({ lx, ly }));
-            juce::ColourGradient ghost(Colour(0xfffff3df).withAlpha(0.05f), lx + lr * 0.25f, ly + lr * 0.5f, Colour(0x00fff3df), lx + lr * 0.25f + lr * 0.8f, ly + lr * 0.5f, true);
+            juce::ColourGradient ghost(Colour(0xfffff3df).withAlpha(0.10f), lx + lr * 0.25f, ly + lr * 0.5f, Colour(0x00fff3df), lx + lr * 0.25f + lr * 0.8f, ly + lr * 0.5f, true);
             g.setGradientFill(ghost);
             g.fillEllipse(juce::Rectangle<float>(lr * 1.6f, lr * 1.2f).withCentre({ lx + lr * 0.25f, ly + lr * 0.5f }));
         }
@@ -457,7 +458,7 @@ void Lcd::paint(juce::Graphics &g)
             /* (dust near the lamp's reflection catches its light) */
             const float lit = juce::jmax(0.0f, 1.0f - juce::Point<float>(x, y).getDistanceFrom({ r.getX() + gw * 0.20f, r.getY() + gh * 0.16f }) / (gh * 0.8f));
             const float s = (rnd.nextFloat() < 0.9f ? 0.6f + rnd.nextFloat() * 0.6f : 1.3f + rnd.nextFloat() * 0.8f) * juce::jmin(gk, 1.6f);
-            g.setColour(juce::Colours::white.withAlpha(0.08f + rnd.nextFloat() * 0.12f + 0.25f * lit));
+            g.setColour(juce::Colours::white.withAlpha(0.16f + rnd.nextFloat() * 0.18f + 0.3f * lit));
             g.fillEllipse(x, y, s, s * (0.7f + rnd.nextFloat() * 0.5f));
         }
     }
