@@ -354,7 +354,9 @@ void Lcd::paint(juce::Graphics &g)
         D.text(3, 86, juce::String(dr_param_info(p)->display).toUpperCase().substring(0, 30), 1, true);
         D.text(DW - 4 - 6 * v.length(), 86, v, 1, true);
     } else {
-        D.text(3, 86, "VALUE: TURN A KNOB      PROGRAMS: CLICK HERE", 1);
+        D.text(3, 86, sh.page == PG_MSRC || sh.page == PG_MDST || sh.page == PG_MAMT
+                          ? "CLICK A SLOT: SRC/DST LIST, AMT DRAG"
+                          : "VALUE: TURN A KNOB      PROGRAMS: CLICK HERE", 1);
     }
     /* the glass: lit from behind, the dots in it */
     auto r = getLocalBounds().toFloat();
@@ -401,10 +403,84 @@ void Lcd::paint(juce::Graphics &g)
     dr_art::glassScratch(g, { r.getX() + r.getWidth() * 0.1f, r.getBottom() - 6 }, { r.getX() + r.getWidth() * 0.28f, r.getY() + 9 }, 0.35f, 0x5A11u);
 }
 
+int Lcd::cellAt(juce::Point<int> p, int &row) const
+{
+    auto &sh = shell;
+    if (sh.page != PG_MSRC && sh.page != PG_MDST && sh.page != PG_MAMT) return -1;
+    const float x = (float)p.x * DW / (float)juce::jmax(1, getWidth()), y = (float)p.y * DH / (float)juce::jmax(1, getHeight());
+    if (y < 11.0f || y >= 43.0f) return -1;
+    row = juce::jlimit(0, 2, (int)((y - 12.0f) / 10.0f));
+    return juce::jlimit(0, DR_NSLOT - 1, (int)(x / 40.0f));
+}
 void Lcd::mouseDown(const juce::MouseEvent &e)
 {
+    amtParam = -1;
+    dragged = false;
     if (e.mods.isPopupMenu()) return;
-    shell.choosePatch(this);
+    int row = 0, slot = cellAt(e.getPosition(), row);
+    if (slot < 0) {
+        /* (on the matrix pages only the head line opens the programs: the rest of the glass is the matrix) */
+        if (shell.page == PG_MSRC || shell.page == PG_MDST || shell.page == PG_MAMT) {
+            if ((float)e.getPosition().y * DH / (float)juce::jmax(1, getHeight()) < 11.0f) shell.choosePatch(this);
+            return;
+        }
+        shell.choosePatch(this);
+        return;
+    }
+    const int p = P_M1_SRC + 3 * slot + row;
+    shell.openPage((Page)(PG_MSRC + row));   /* (the row in hand lit, the soft knobs on it) */
+    if (row == 2) {                                  /* AMOUNT: a drag sets it */
+        amtParam = p;
+        amtFrom = shell.proc.value(p);
+        dragY = e.getPosition().y;
+        shell.proc.param(p)->beginChangeGesture();
+        shell.touched(p);
+        return;
+    }
+    /* SOURCE, DESTINATION: the list, the one set ticked */
+    juce::PopupMenu m;
+    const int n = (int)dr_param_max(p) + 1, cur = (int)std::lround(shell.proc.value(p));
+    for (int i = 0; i < n; i++)
+        m.addItem(i + 1, drValueText(p, (float)i), true, i == cur);
+    juce::Component::SafePointer<Lcd> self(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMaximumNumColumns(3), [self, p](int r) {
+        if (self == nullptr || r <= 0) return;
+        auto *prm = self->shell.proc.param(p);
+        prm->beginChangeGesture();
+        prm->setValueNotifyingHost(prm->convertTo0to1((float)(r - 1)));
+        prm->endChangeGesture();
+        self->shell.touched(p);
+        self->repaint();
+    });
+}
+void Lcd::mouseDrag(const juce::MouseEvent &e)
+{
+    if (amtParam < 0) return;
+    const float span = e.mods.isShiftDown() ? 800.0f : 200.0f;   /* (the whole range: 200 px; shift: fine) */
+    const float dy = (float)(dragY - e.getPosition().y);
+    if (std::abs(dy) > 2.0f) dragged = true;
+    auto *prm = shell.proc.param(amtParam);
+    float v = juce::jlimit(0.0f, dr_param_max(amtParam), amtFrom + dy / span * dr_param_max(amtParam));
+    prm->setValueNotifyingHost(prm->convertTo0to1(v));
+    shell.touched(amtParam);
+    repaint();
+}
+void Lcd::mouseUp(const juce::MouseEvent &)
+{
+    if (amtParam >= 0) shell.proc.param(amtParam)->endChangeGesture();
+    amtParam = -1;
+}
+void Lcd::mouseDoubleClick(const juce::MouseEvent &e)
+{
+    int row = 0, slot = cellAt(e.getPosition(), row);
+    if (slot < 0 || row != 2) return;
+    const int p = P_M1_SRC + 3 * slot + 2;          /* AMOUNT: back to none */
+    auto *prm = shell.proc.param(p);
+    const auto *info = dr_param_info(p);
+    prm->beginChangeGesture();
+    prm->setValueNotifyingHost(prm->convertTo0to1(info && info->kind == PK_BI ? 0.5f * dr_param_max(p) : 0.0f));
+    prm->endChangeGesture();
+    shell.touched(p);
 }
 void Lcd::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
 {

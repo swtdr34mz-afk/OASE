@@ -138,11 +138,20 @@ public:
     explicit Lcd(Shell &s) : shell(s) {}
     void paint(juce::Graphics &) override;
     void mouseDown(const juce::MouseEvent &) override;
+    void mouseDrag(const juce::MouseEvent &) override;
+    void mouseUp(const juce::MouseEvent &) override;
+    void mouseDoubleClick(const juce::MouseEvent &) override;
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
     bool refresh();
     static constexpr int DW = 320, DH = 96;
 private:
     Shell &shell;
+    /* the matrix pages: a click on a slot's cell takes it in hand (SOURCE, DESTINATION: their list; AMOUNT: drag) */
+    int cellAt(juce::Point<int> p, int &row) const;   /* the slot (-1: none), row 0 SRC, 1 DST, 2 AMT */
+    int amtParam = -1;
+    float amtFrom = 0.0f;
+    int dragY = 0;
+    bool dragged = false;
     juce::String key, shownKey;
     juce::Image dots;
     void compose();

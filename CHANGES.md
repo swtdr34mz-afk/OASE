@@ -5,6 +5,7 @@ The newest first. To release a new version: raise the number in VERSION and put 
 downloads are built into it, and the website and the Discord post follow.
 
 ## Unreleased
+- Mod matrix on the display: click a slot's SRC or DST for its list, drag its AMT up and down (Shift: fine, double-click: none). A click on the matrix no longer opens the programs - only the display's top line does there. (Thanks Emiliohlz22!)
 - Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
 
 ## 0.1.2
