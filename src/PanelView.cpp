@@ -697,35 +697,143 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         auto r = ribbonR.at(k);
         dr_art::recess(g, r.expanded(8.0f, 6.0f), 12.0f, 4.0f);
     }
-    /* the brand, as the original wears its name: a big cyan "SD" laid back in italics, OASE across it in wide slanted
-       capitals, white with a dark rim */
+    /* the brand, 90s style: a big cyan "SD" with speed cuts through it, OASE across in chrome italics with a black rim
+       and a drop shadow - and years of use on that free corner of metal: a pedal stood there (its rubber feet, the
+       dust stopped at its edge), notes were written on paper laid on it (the pen pressed through), a coffee cup, tape
+       left behind; the print rubbed thin where hands slid over it */
     {
         auto r = brandR.at(k);
-        auto shape = [](const juce::String &s, juce::Font f, float stretch) {
+        juce::Random rnd(0x0A5E90);
+        const juce::Colour neon = FIELD[tint][finish == 1 ? 1 : 0];
+        const bool dark = finish == 1;
+        auto shape = [](const juce::String &s, juce::Font f, float stretch, float shear) {
             juce::GlyphArrangement ga;
             ga.addLineOfText(f, s, 0.0f, 0.0f);
             juce::Path p;
             ga.createPath(p);
-            p.applyTransform(juce::AffineTransform::scale(stretch, 1.0f).followedBy(juce::AffineTransform::shear(-0.24f, 0.0f)));
+            p.applyTransform(juce::AffineTransform::scale(stretch, 1.0f).followedBy(juce::AffineTransform::shear(shear, 0.0f)));
             return p;
         };
-        juce::Path sd = shape("SD", F.heading(r.getHeight() * 1.25f), 1.05f);
-        sd.scaleToFit(r.getX() + r.getWidth() * 0.18f, r.getY() - r.getHeight() * 0.12f, r.getWidth() * 0.72f, r.getHeight() * 1.12f, true);
-        g.setColour(FIELD[tint][0].darker(0.35f).withAlpha(0.6f));
-        g.strokePath(sd, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved));
-        g.setColour(FIELD[tint][finish == 1 ? 1 : 0]);
-        g.fillPath(sd);
-        juce::Path name = shape("OASE", F.heading(r.getHeight() * 0.42f).withExtraKerningFactor(0.08f), 1.55f);
-        name.scaleToFit(r.getX(), r.getCentreY() - r.getHeight() * 0.2f, r.getWidth(), r.getHeight() * 0.36f, true);
-        g.setColour(juce::Colour(0xff10181c));
-        g.strokePath(name, juce::PathStrokeType(7.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour(juce::Colour(0xfff4f2ec));
+        /* the pedal's place: a cleaner rectangle where it stood (the dust stopped at its edge), four rubber feet */
+        {
+            const juce::Rectangle<float> ped(r.getX() + r.getWidth() * 0.52f, r.getY() - 70.0f, 330.0f, 210.0f);
+            g.setColour(juce::Colour(dark ? 0x0dffffff : 0x10ffffff));
+            g.fillRoundedRectangle(ped, 18.0f);
+            g.setColour(juce::Colour(0x16000000));
+            g.drawRoundedRectangle(ped.expanded(3.0f), 20.0f, 6.0f);
+            for (auto c : { ped.getTopLeft() + juce::Point<float>(26, 24), ped.getTopRight() + juce::Point<float>(-26, 24),
+                            ped.getBottomLeft() + juce::Point<float>(26, -24), ped.getBottomRight() + juce::Point<float>(-26, -24) }) {
+                juce::ColourGradient foot(juce::Colour(0x38000000), c.x, c.y, juce::Colour(0x00000000), c.x + 22.0f, c.y, true);
+                g.setGradientFill(foot);
+                g.fillEllipse(c.x - 22.0f, c.y - 22.0f, 44.0f, 44.0f);
+                g.setColour(juce::Colour(0x22000000));
+                g.drawEllipse(c.x - 15.0f, c.y - 15.0f, 30.0f, 30.0f, 2.0f);
+            }
+        }
+        /* the coffee cup: a ring, darker on one side, not quite closed */
+        {
+            const juce::Point<float> c(r.getRight() - 20.0f, r.getBottom() + 95.0f);
+            juce::Path ring;
+            ring.addCentredArc(c.x, c.y, 58.0f, 55.0f, 0.3f, 0.4f, 5.6f, true);
+            g.setColour(juce::Colour(0x2a5a3a1c));
+            g.strokePath(ring, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            juce::Path ring2;
+            ring2.addCentredArc(c.x + 3.0f, c.y + 2.0f, 54.0f, 52.0f, 0.1f, 2.2f, 4.4f, true);
+            g.setColour(juce::Colour(0x1c5a3a1c));
+            g.strokePath(ring2, juce::PathStrokeType(2.5f));
+        }
+        /* the logo: "SD" with three speed cuts, a lighter bevel on its upper edges */
+        juce::Path sd = shape("SD", F.heading(r.getHeight() * 1.25f), 1.12f, -0.30f);
+        sd.scaleToFit(r.getX() + r.getWidth() * 0.16f, r.getY() - r.getHeight() * 0.12f, r.getWidth() * 0.74f, r.getHeight() * 1.12f, true);
+        auto sb = sd.getBounds();
+        {
+            juce::Graphics::ScopedSaveState st(g);
+            g.setColour(juce::Colour(0x55000000));
+            g.fillPath(sd, juce::AffineTransform::translation(7.0f, 8.0f));   /* (its shadow) */
+            juce::ColourGradient body(neon.brighter(0.25f), sb.getX(), sb.getY(), neon.darker(0.45f), sb.getX(), sb.getBottom(), false);
+            body.addColour(0.48, neon);
+            body.addColour(0.52, neon.darker(0.2f));
+            g.setGradientFill(body);
+            g.fillPath(sd);
+            g.setColour(dark ? juce::Colour(0xff0b1013) : juce::Colour(0xff2a2f33));
+            for (int i = 0; i < 3; i++) {
+                const float y = sb.getY() + sb.getHeight() * (0.58f + 0.1f * (float)i), h = 5.0f + 2.0f * (float)i;
+                juce::Graphics::ScopedSaveState s2(g);
+                g.reduceClipRegion(sd);
+                g.setColour(dark ? juce::Colour(0xff1d1e21) : juce::Colour(0xffc4c1b8));
+                g.fillRect(sb.getX() - 40.0f, y, sb.getWidth() + 80.0f, h);
+            }
+            g.setColour(juce::Colour(0xcc0a1416));
+            g.strokePath(sd, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved));
+            g.setColour(juce::Colours::white.withAlpha(0.35f));
+            g.strokePath(sd, juce::PathStrokeType(1.4f), juce::AffineTransform::translation(-1.5f, -1.5f));
+        }
+        /* OASE: chrome - bands of light and dark like polished metal in the 90s, a black rim, its shadow */
+        juce::Path name = shape("OASE", F.heading(r.getHeight() * 0.42f).withExtraKerningFactor(0.06f), 1.6f, -0.30f);
+        name.scaleToFit(r.getX(), r.getCentreY() - r.getHeight() * 0.2f, r.getWidth(), r.getHeight() * 0.38f, true);
+        auto nb = name.getBounds();
+        g.setColour(juce::Colour(0x66000000));
+        g.fillPath(name, juce::AffineTransform::translation(8.0f, 9.0f));
+        g.setColour(juce::Colour(0xff06090b));
+        g.strokePath(name, juce::PathStrokeType(9.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        juce::ColourGradient chrome(juce::Colour(0xffffffff), nb.getX(), nb.getY(), juce::Colour(0xff9aa4ab), nb.getX(), nb.getBottom(), false);
+        chrome.addColour(0.42, juce::Colour(0xffe9eef1));
+        chrome.addColour(0.50, juce::Colour(0xff6c767d));
+        chrome.addColour(0.58, juce::Colour(0xffc9d2d8));
+        chrome.addColour(0.80, juce::Colour(0xfff6f8f9));
+        g.setGradientFill(chrome);
         g.fillPath(name);
+        g.setColour(neon.withAlpha(0.8f));
+        g.strokePath(name, juce::PathStrokeType(1.6f), juce::AffineTransform::translation(0.0f, 1.0f));
+        /* the print rubbed thin: short streaks along the brushing, where hands slid over it */
+        {
+            juce::Graphics::ScopedSaveState st(g);
+            juce::Path both(sd);
+            both.addPath(name);
+            g.reduceClipRegion(both);
+            for (int i = 0; i < 260; i++) {
+                const float x = nb.getX() + rnd.nextFloat() * nb.getWidth(), y = sb.getY() + rnd.nextFloat() * sb.getHeight();
+                const float len = 6.0f + 40.0f * rnd.nextFloat() * rnd.nextFloat();
+                g.setColour((dark ? juce::Colour(0xff1d1e21) : juce::Colour(0xffc4c1b8)).withAlpha(0.15f + 0.45f * rnd.nextFloat()));
+                g.fillRect(x, y, len, 0.8f + 1.6f * rnd.nextFloat());
+            }
+        }
+        /* the notes: paper was laid here and written on - the pen pressed its lines into the print, a few strokes of
+           ballpoint slipped off the edge, a strip of tape left its glue */
+        {
+            const float x0 = r.getX() - 10.0f, y0 = r.getBottom() + 82.0f;
+            for (int line = 0; line < 4; line++) {
+                juce::Path w;
+                float x = x0 + 120.0f + rnd.nextFloat() * 30.0f, y = y0 + 22.0f * (float)line;
+                w.startNewSubPath(x, y);
+                const float end = x + 260.0f + rnd.nextFloat() * 260.0f;
+                while (x < end) {                                   /* (a hand's loops: small arcs, up and down) */
+                    const float dx = 7.0f + rnd.nextFloat() * 9.0f;
+                    w.quadraticTo(x + dx * 0.5f, y - 5.0f - rnd.nextFloat() * 7.0f, x + dx, y + rnd.nextFloat() * 2.0f - 1.0f);
+                    x += dx + (rnd.nextFloat() < 0.12f ? 14.0f : 0.0f);
+                    if (rnd.nextFloat() < 0.12f) w.startNewSubPath(x, y);
+                }
+                g.setColour(juce::Colour(0x1a000000));
+                g.strokePath(w, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                g.setColour(juce::Colours::white.withAlpha(dark ? 0.05f : 0.12f));
+                g.strokePath(w, juce::PathStrokeType(1.0f), juce::AffineTransform::translation(0.8f, 1.0f));
+            }
+            juce::Path pen;                                         /* (the ballpoint, off the paper's edge) */
+            pen.startNewSubPath(x0 + 600.0f, y0 + 30.0f);
+            pen.cubicTo(x0 + 640.0f, y0 + 20.0f, x0 + 660.0f, y0 + 48.0f, x0 + 700.0f, y0 + 36.0f);
+            g.setColour(juce::Colour(0x552a3f9a));
+            g.strokePath(pen, juce::PathStrokeType(1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            const juce::Rectangle<float> tape(x0 + 70.0f, y0 - 26.0f, 120.0f, 34.0f);   /* (the tape's glue, yellowed) */
+            g.setColour(juce::Colour(0x1ec8a860));
+            g.fillRect(tape.transformedBy(juce::AffineTransform::rotation(-0.06f, tape.getCentreX(), tape.getCentreY())).getSmallestIntegerContainer().toFloat());
+            g.setColour(juce::Colour(0x12000000));
+            g.drawRect(tape, 1.0f);
+        }
         auto sf = F.print(17.0f).withExtraKerningFactor(0.22f);
         juce::String sub = "POLYPHONIC SYNTHESIZER";
         float sw = juce::GlyphArrangement::getStringWidth(sf, sub);
         g.setFont(sf);
-        g.setColour(ink(0));
+        g.setColour(ink(0).withAlpha(0.85f));
         g.drawSingleLineText(sub, (int)std::lround(r.getCentreX() - sw * 0.5f), (int)std::lround(r.getBottom() + 26.0f));
     }
     /* the maker's tag, bottom right */
