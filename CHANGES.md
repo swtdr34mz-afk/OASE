@@ -5,6 +5,7 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- Fix: knobs and caps are fully solid - nothing shows through them anymore.
 
 ## 0.2.2
 - Fader page tidied up: the display sits big in the first row (as large as on the panel), the LED switches stacked in pairs, longer faders, larger print; the help key no longer covers the display
