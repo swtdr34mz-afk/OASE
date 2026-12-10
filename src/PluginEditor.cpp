@@ -786,6 +786,21 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
         }
         return f;
     });
+    if (welcome::pending("OASE")) {
+        welcome::Card::Info wi;
+        wi.plugin = "OASE";
+        wi.title = "OASE";
+        wi.glow = LED_ON;
+        for (int i = 1; i < DR_NPRESETS && i <= 3; i++)
+            { juce::String n(DR_PRESETS[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<DrEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 /* the window's shape for the layout (the long top, or compact), at the scale kept for it */
@@ -810,6 +825,8 @@ DrEditor::~DrEditor() { DrProcessor::rememberUi(proc.uiScale.load(), proc.uiScal
 
 void DrEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     /* the help key: over the panel's top middle; on the fader page left of PANEL, clear of the display */
     if (shell.paletteOpen()) help.place(0.925f, 0.038f, 0.011f);
     else help.place(0.5f, 0.03f, 0.011f);

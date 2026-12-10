@@ -5,6 +5,9 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - CARAVAN AT DUSK (pad), OASIS BRASS (poly) and DUNE BASS (bass). OASE is an instrument to learn, not a preset dispenser
+- Already had OASE? Your own programs stay right where they are, and the old factory programs are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
 
 ## 0.3.0
 - Fix: FADERS page - a lit LED's glow is no longer cut off at the list's edge
