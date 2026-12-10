@@ -893,7 +893,7 @@ static const kv_t P10[] = {
     { "rv_damp", 0.393701f },
     { 0, 0 } };
 
-const dr_preset_t DR_PRESETS[] = {
+const dr_preset_t DR_LEGACY[] = {
     { "INIT PROGRAM", "INIT" },
     { "CARAVAN AT DUSK", "PADS" },
     { "OASIS BRASS", "BRASS" },
@@ -906,12 +906,28 @@ const dr_preset_t DR_PRESETS[] = {
     { "FEEDBACK GROWL", "BASS" },
     { "STARFIELD STRINGS", "STRINGS" },
 };
-const int DR_NPRESETS = 11;
+const int DR_NLEGACY = 11;
 static const kv_t *const ALL[] = { P0, P1, P2, P3, P4, P5, P6, P7, P8, P9, P10 };
 
-void dr_preset_values(int i, float *v)
+void dr_legacy_values(int i, float *v)
 {
     for (int p = 0; p < DR_NPARAM; p++) v[p] = dr_param_info(p)->def;
-    if (i < 0 || i >= DR_NPRESETS) return;
+    if (i < 0 || i >= DR_NLEGACY) return;
     for (const kv_t *k = ALL[i]; k->id; k++) { int p = dr_param_find(k->id); if (p >= 0) v[p] = k->v; }
+}
+
+/* the factory: the INIT PATCH and three SIGNATURE sounds to learn from (CARAVAN AT DUSK pad, OASIS BRASS poly, DUNE BASS bass) -
+ * the rest is the player's to make. LEGACY (DR_LEGACY): the old bank, kept as their own programs for players who had it
+ * (written once to a Legacy folder), for the MPC and the tests. */
+const dr_preset_t DR_PRESETS[] = {
+    { "INIT PATCH", "INIT" },
+    { "CARAVAN AT DUSK", "SIGNATURE" },
+    { "OASIS BRASS", "SIGNATURE" },
+    { "DUNE BASS", "SIGNATURE" },
+};
+const int DR_NPRESETS = 4;
+static const int DR_PICK[4] = {0, 1, 2, 3};
+void dr_preset_values(int i, float *v)
+{
+    dr_legacy_values(DR_PICK[i < 0 || i >= 4 ? 0 : i], v);
 }

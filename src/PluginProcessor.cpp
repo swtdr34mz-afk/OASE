@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (OASE) */
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "SwtdWelcome.h"
 #include <cmath>
 
 /* ------------------------------------------------------------------------------- parameters --- */
@@ -19,7 +20,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     std::vector<float> def((size_t)DR_NPARAM);
-    dr_preset_values(1, def.data());          /* (a new instance opens with the first program after INIT) */
+    dr_preset_values(0, def.data());          /* (a new instance opens with the INIT PATCH) */
     for (int i = 0; i < DR_NPARAM; i++) {
         const dr_param_t *d = dr_param_info(i);
         juce::ParameterID id{ d->id, 1 };
@@ -52,7 +53,7 @@ DrProcessor::DrProcessor()
     for (auto &l : lfoShown) l.store(0);
     for (auto &k : keyDown) k.store(false);
     engine = dr_new(44100.0f);
-    program = 1;
+    program = 0;
     uiScale.store(lastScale(false));
     uiScaleCompact.store(lastScale(true));
     uiLayout.store(1);                           /* (one format: the two rows) */
@@ -60,6 +61,7 @@ DrProcessor::DrProcessor()
     uiFinish.store(lastLook("uiFinish", 0));
     uiLcd.store(lastLook("uiLcd", 0));
     uiTint.store(lastLook("uiTint", 0));
+    keepLegacyBank();
     loadUserPresets();
     snapshotStored();
     setupRemote();
@@ -351,11 +353,37 @@ juce::File DrProcessor::presetFolder()
     return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("OASE").getChildFile("Programs");
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had the plugin before keeps the old bank,
+ * written once as their own into the Legacy folder (new players start without it). Their own are never touched. */
+void DrProcessor::keepLegacyBank()
+{
+    bool usedBefore = settingsFile().existsAsFile() || juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("OASE").isDirectory() || juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("DROMEDAR").isDirectory();
+    if (!welcome::firstRun("OASE", usedBefore))
+        return;
+    auto folder = presetFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    std::vector<float> v((size_t)DR_NPARAM);
+    for (int k = 0; k < DR_NLEGACY; k++) {
+        dr_legacy_values(k, v.data());
+        juce::XmlElement xml("OASEPROGRAM");
+        xml.setAttribute("name", juce::String(DR_LEGACY[k].name));
+        xml.setAttribute("version", 1);
+        for (int i = 0; i < P_INSTRUMENT; i++) xml.setAttribute(dr_param_info(i)->id, (double)v[(size_t)i]);
+        auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(DR_LEGACY[k].name) + ".slova");
+        if (!f.existsAsFile())
+            xml.writeTo(f);
+    }
+}
+
 void DrProcessor::loadUserPresets()
 {
     userPresets.clear();
     auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.slova");
     files.sort();
+    auto old = presetFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.slova");
+    old.sort();
+    files.addArray(old);   /* (the old bank after the player's own) */
     std::vector<float> def((size_t)DR_NPARAM);
     dr_preset_values(0, def.data());
     for (auto &f : files)
