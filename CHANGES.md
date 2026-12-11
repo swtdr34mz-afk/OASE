@@ -6,6 +6,8 @@ the Discord post follow.
 
 ## Unreleased
 
+- Your own files (presets, settings) now live together in one main folder, Documents/swtdr34mz/<plugin>, instead of a folder per plugin directly in Documents. An existing folder moves in by itself on the first start. <!-- no-announce -->
+
 ## 0.4.4
 - Your own presets come back: sounds saved in another place (an older name of the plugin's folder, or Documents/AppData when one of them was blocked on a start) are gathered once into your presets, folders included; nothing is overwritten or deleted <!-- no-announce -->
 
@@ -69,7 +71,6 @@ the Discord post follow.
 
 ## 0.1.1
 The display sharp at every window size: its dots sit on whole screen pixels, no more stripes over the text and the lit bars.
-
 
 ## 0.1.0
 First release: a big analog-style polysynth, a desktop instrument without keys.

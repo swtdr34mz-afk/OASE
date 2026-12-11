@@ -5,6 +5,7 @@
 #include "PluginEditor.h"
 #include "SwtdWelcome.h"
 #include <cmath>
+#include "SwtdFolder.h"
 
 /* ------------------------------------------------------------------------------- parameters --- */
 juce::String drValueText(int i, float v)
@@ -107,7 +108,7 @@ void DrProcessor::setupRemote()
 
 static juce::File settingsFile()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("OASE").getChildFile("settings.xml");
+    return swtd::folder::of("OASE").getChildFile("settings.xml");
 }
 float DrProcessor::lastScale(bool compact)
 {
@@ -351,14 +352,14 @@ const juce::String DrProcessor::getProgramName(int index)
 
 juce::File DrProcessor::presetFolder()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("OASE").getChildFile("Programs");
+    return swtd::folder::of("OASE").getChildFile("Programs");
 }
 
 /* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had the plugin before keeps the old bank,
  * written once as their own into the Legacy folder (new players start without it). Their own are never touched. */
 void DrProcessor::keepLegacyBank()
 {
-    bool usedBefore = settingsFile().existsAsFile() || juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("OASE").isDirectory() || juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("DROMEDAR").isDirectory();
+    bool usedBefore = settingsFile().existsAsFile() || swtd::folder::of("OASE").isDirectory() || swtd::folder::of("DROMEDAR").isDirectory();
     if (!welcome::firstRun("OASE", usedBefore))
         return;
     auto folder = presetFolder().getChildFile("Legacy");
