@@ -3,6 +3,7 @@
 /* What the panel's parts do: the fonts, the controls (knobs, keys with their LEDs, LED lists, the ribbon), the graphic
  * LCD and its pages, the programs (the list, stepping, STORE, COMPARE), the finishes, the window (its size kept). */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "BinaryData.h"
 #include "Art.h"
 #include <cmath>
@@ -697,8 +698,9 @@ void Shell::choosePatch(juce::Component *near)
     }
     if (!proc.userPresets.empty()) {
         juce::PopupMenu sub;
-        for (int i = 0; i < (int)proc.userPresets.size(); i++)
-            sub.addItem(DR_NPRESETS + i + 1, programNumber(DR_NPRESETS + i) + "  " + proc.userPresets[(size_t)i].name, true, DR_NPRESETS + i == cur);
+        swtd::presets::addGrouped(sub, proc.userCategories, cur - DR_NPRESETS, [&](juce::PopupMenu &t, int i) {
+            t.addItem(DR_NPRESETS + i + 1, programNumber(DR_NPRESETS + i) + "  " + proc.userPresets[(size_t)i].name, true, DR_NPRESETS + i == cur);
+        });
         m.addSubMenu("USER", sub, true, nullptr, cur >= DR_NPRESETS);
     }
     m.addSeparator();
