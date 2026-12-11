@@ -5,6 +5,7 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- Your own presets can live in folders now: every subfolder of your preset folder (Bass, Pluck, Pads ...) shows up as its own category in the preset menu <!-- no-announce -->
 
 ## 0.4.0
 - A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - CARAVAN AT DUSK (pad), OASIS BRASS (poly) and DUNE BASS (bass). OASE is an instrument to learn, not a preset dispenser
