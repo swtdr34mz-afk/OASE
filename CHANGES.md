@@ -5,6 +5,7 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- The brand on the panel now carries our own /// mark instead of the old "SD" letters.
 
 ## 0.4.6
 - Fix: knobs and caps are fully solid - nothing shows through them anymore.

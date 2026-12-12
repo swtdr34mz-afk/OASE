@@ -715,7 +715,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         auto r = ribbonR.at(k);
         dr_art::recess(g, r.expanded(8.0f, 6.0f), 12.0f, 4.0f);
     }
-    /* the brand, 90s style: a big cyan "SD" with speed cuts through it, OASE across in chrome italics with a black rim -
+    /* the brand, 90s style: a big cyan "///" (our own mark, as in the SWTDR34MZ tag) with speed cuts through it, OASE across in chrome italics with a black rim -
        a sticker put on thirty years ago: the colours gone flat and a little grey, the chrome dull and yellowed, dirt in
        its edge, rubbed through where hands slid over it; round it the metal scuffed, fine scratches, nothing staged */
     {
@@ -753,7 +753,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
                 g.fillEllipse(cx - rx, cy - ry, rx * 2.0f, ry * 2.0f);
             }
         }
-        juce::Path sd = shape("SD", F.heading(r.getHeight() * 1.25f), 1.12f, -0.30f);
+        juce::Path sd = shape("///", F.heading(r.getHeight() * 1.25f), 1.12f, -0.30f);
         sd.scaleToFit(r.getX() + r.getWidth() * 0.16f, r.getY() - r.getHeight() * 0.12f, r.getWidth() * 0.74f, r.getHeight() * 1.12f, true);
         auto sb = sd.getBounds();
         juce::Path name = shape("OASE", F.heading(r.getHeight() * 0.42f).withExtraKerningFactor(0.06f), 1.6f, -0.30f);
@@ -764,7 +764,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         /* dirt in the sticker's edge: a soft grey rim just outside it */
         g.setColour(juce::Colour(0x12000000)); g.strokePath(both, juce::PathStrokeType(14.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         g.setColour(juce::Colour(0x14000000)); g.strokePath(both, juce::PathStrokeType(6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        /* the logo: "SD" with three speed cuts, its printed shadow; a faint bevel left on its upper edges */
+        /* the logo: "///" with three speed cuts, its printed shadow; a faint bevel left on its upper edges */
         {
             juce::Graphics::ScopedSaveState st(g);
             g.setColour(juce::Colour(0x30000000));
