@@ -93,6 +93,8 @@ public:
     std::atomic<float> lfoShown[4], envShown[3];
     std::atomic<int> midiActivity{0};
     std::atomic<bool> keyDown[128];
+    bool mpeAuto = false;   /* MPE switched on by the controller itself (not saved) */
+    int mpeHeld[17] = {}, mpeRpn[17][2] = {};   /* (MPE detection) */
     double hostBpm = 0;
 
 private:
