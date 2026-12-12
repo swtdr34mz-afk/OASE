@@ -211,13 +211,27 @@ void DrProcessor::uiBend(float v)
 void DrProcessor::handleMidi(const juce::MidiMessage &m)
 {
     const int chn = m.getChannel();
+    const int ch = chn;
+    /* MPE switches itself on: the controller's MPE message (RPN 6 on channel 1), or notes held on two member
+       channels (2..16) at once */
+    if (ch >= 1 && ch <= 16) {
+        if (m.isController()) {
+            const int c = m.getControllerNumber(), v = m.getControllerValue();
+            if (c == 101) mpeRpn[ch][0] = v;
+            else if (c == 100) mpeRpn[ch][1] = v;
+            else if (c == 6 && ch == 1 && mpeRpn[1][0] == 0 && mpeRpn[1][1] == 6) mpeAuto = v > 0;
+        } else if (ch >= 2 && m.isNoteOn()) {
+            for (int c = 2; c <= 16; c++) if (c != ch && mpeHeld[c] > 0) mpeAuto = true;
+            mpeHeld[ch]++;
+        } else if (ch >= 2 && m.isNoteOff() && mpeHeld[ch] > 0) mpeHeld[ch]--;
+    }
     /* MPE: a note's own channel (2..16) carries its own bend, pressure and slide */
-    const bool member = value(P_MPE) > 0.5f && chn >= 2;
+    const bool member = (value(P_MPE) > 0.5f || mpeAuto) && chn >= 2;
     if (m.isNoteOn()) { dr_note_on_ch(engine, chn, m.getNoteNumber(), m.getFloatVelocity()); keyDown[m.getNoteNumber() & 127].store(true); midiActivity.store(1); }
     else if (m.isNoteOff()) { dr_note_off_ch(engine, chn, m.getNoteNumber()); keyDown[m.getNoteNumber() & 127].store(false); }
     else if (m.isPitchWheel()) {
         float b = (float)(m.getPitchWheelValue() - 8192) / 8192.0f;
-        if (member) { static const float RANGE[3] = { 12.0f, 24.0f, 48.0f }; dr_ch_bend(engine, chn, b * RANGE[juce::jlimit(0, 2, (int)std::lround(value(P_MPE_RANGE)))]); }
+        if (member) { static const float RANGE[3] = { 12.0f, 24.0f, 48.0f }; dr_ch_bend(engine, chn, b * RANGE[juce::jlimit(0, 2, (value(P_MPE) > 0.5f ? (int)std::lround(value(P_MPE_RANGE)) : 2))]); }
         else { dr_bend(engine, b); bendShown.store(b); }
     } else if (m.isChannelPressure()) {
         float p = (float)m.getChannelPressureValue() / 127.0f;

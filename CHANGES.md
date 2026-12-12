@@ -5,6 +5,7 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- MPE now switches itself on as soon as an MPE controller plays (or sends its MPE message) - no setting needed. The MPE switch still forces it on. <!-- no-announce -->
 
 ## 0.4.7
 - The brand on the panel now carries our own /// mark instead of the old "SD" letters.
