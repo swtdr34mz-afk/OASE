@@ -5,6 +5,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+
+## 0.4.7
 - The brand on the panel now carries our own /// mark instead of the old "SD" letters.
 
 ## 0.4.6
