@@ -5,6 +5,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+
+## 0.4.6
 - Fix: knobs and caps are fully solid - nothing shows through them anymore.
 
 ## 0.4.5
