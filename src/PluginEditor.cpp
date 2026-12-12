@@ -3,6 +3,7 @@
 /* What the panel's parts do: the fonts, the controls (knobs, keys with their LEDs, LED lists, the ribbon), the graphic
  * LCD and its pages, the programs (the list, stepping, STORE, COMPARE), the finishes, the window (its size kept). */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "BinaryData.h"
 #include "Art.h"
 #include <cmath>
@@ -641,7 +642,7 @@ const Soft PAGES[NPAGE][8] = {
     /* DIST */ { { P_DST_TYPE, "Type" }, { P_DST_DRIVE, "Drive" }, { P_DST_TONE, "Tone" }, { P_DST_MIX, "Mix" }, { P_DST_LEVEL, "Level" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
     /* PHASER */ { { P_PH_RATE, "Rate" }, { P_PH_DEPTH, "Depth" }, { P_PH_FB, "Fdbk" }, { P_PH_MIX, "Mix" }, { -1, "" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
     /* CHORUS */ { { P_CH_MODE, "Mode" }, { P_CH_RATE, "Rate" }, { P_CH_DEPTH, "Depth" }, { P_CH_FB, "Fdbk" }, { P_CH_MIX, "Mix" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
-    /* DELAY */ { { P_DL_TIME, "Time" }, { P_DL_SYNC, "Sync" }, { P_DL_FB, "Fdbk" }, { P_DL_PING, "Mode" }, { P_DL_MIX, "Mix" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
+    /* DELAY */ { { P_DL_TIME, "Time" }, { P_DL_SYNC, "Sync" }, { P_DL_FB, "Fdbk" }, { P_DL_PING, "Mode" }, { P_DL_MIX, "Mix" }, { P_DL_RTIME, "R Time" }, { P_DL_MONO, "Mono" }, { P_FX_ON, "FX" } },
     /* REVERB */ { { P_RV_SIZE, "Size" }, { P_RV_PRE, "PreDly" }, { P_RV_DARK, "Dark" }, { P_RV_DAMP, "Damp" }, { P_RV_MIX, "Mix" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
 };
 const char *const TITLES[NPAGE] = { "Global", "Matrix source", "Matrix destination", "Matrix amount", "Arpeggiator", "LFO 1", "LFO 2",
@@ -697,15 +698,27 @@ void Shell::choosePatch(juce::Component *near)
     }
     if (!proc.userPresets.empty()) {
         juce::PopupMenu sub;
-        for (int i = 0; i < (int)proc.userPresets.size(); i++)
-            sub.addItem(DR_NPRESETS + i + 1, programNumber(DR_NPRESETS + i) + "  " + proc.userPresets[(size_t)i].name, true, DR_NPRESETS + i == cur);
+        swtd::presets::addGrouped(sub, proc.userCategories, cur - DR_NPRESETS, [&](juce::PopupMenu &t, int i) {
+            t.addItem(DR_NPRESETS + i + 1, programNumber(DR_NPRESETS + i) + "  " + proc.userPresets[(size_t)i].name, true, DR_NPRESETS + i == cur);
+        });
         m.addSubMenu("USER", sub, true, nullptr, cur >= DR_NPRESETS);
     }
     m.addSeparator();
     m.addItem(10001, "Open the programs folder");
     juce::Component::SafePointer<Shell> self(this);
+    {   /* VCM: each voice its own small, fixed character, as on an instrument built from voice cards */
+        juce::PopupMenu vm;
+        const float vcur = proc.apvts.getRawParameterValue("vcm")->load();
+        for (int k = 0; k <= 4; k++)
+            vm.addItem(900100 + k, k == 0 ? juce::String("OFF") : juce::String(k * 25) + " %", true, std::abs(vcur - (float)(k * 25)) < 12.5f);
+        m.addSubMenu("VCM (each voice its own character)", vm);
+    }
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(near), [self](int r) {
         if (self == nullptr || r <= 0) return;
+        if (r >= 900100 && r <= 900104) {
+            if (auto *vp = self->proc.apvts.getParameter("vcm")) vp->setValueNotifyingHost(vp->convertTo0to1((float)((r - 900100) * 25)));
+            return;
+        }
         if (r == 10001) { DrProcessor::presetFolder().createDirectory(); DrProcessor::presetFolder().startAsProcess(); return; }
         self->proc.loadPatch(r - 1);
         self->lastTouched = -1;
@@ -760,6 +773,7 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     setResizable(true, true);
     shell.onLayout = [this] { fitLayout(); };
     fitLayout();
+    help.withManual(kManual, juce::String::fromUTF8("OASE"));
     addAndMakeVisible(help);
     help.place(0.5f, 0.03f, 0.011f);
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
@@ -775,6 +789,21 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
         }
         return f;
     });
+    if (welcome::pending("OASE")) {
+        welcome::Card::Info wi;
+        wi.plugin = "OASE";
+        wi.title = "OASE";
+        wi.glow = LED_ON;
+        for (int i = 1; i < DR_NPRESETS && i <= 3; i++)
+            { juce::String n(DR_PRESETS[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<DrEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 /* the window's shape for the layout (the long top, or compact), at the scale kept for it */
@@ -799,6 +828,8 @@ DrEditor::~DrEditor() { DrProcessor::rememberUi(proc.uiScale.load(), proc.uiScal
 
 void DrEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     /* the help key: over the panel's top middle; on the fader page left of PANEL, clear of the display */
     if (shell.paletteOpen()) help.place(0.925f, 0.038f, 0.011f);
     else help.place(0.5f, 0.03f, 0.011f);

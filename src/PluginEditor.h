@@ -18,8 +18,10 @@
  * own menu for it (MIDI learn, automation). */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "SectionZoom.h"
+#include "SwtdWelcome.h"
 #include <thread>
 #include <atomic>
 #include <functional>
@@ -282,7 +284,9 @@ public:
     void paint(juce::Graphics &) override;
     void mouseDown(const juce::MouseEvent &) override;
     juce::StringArray names;
+    bool hitTest(int x, int y) override { return x >= (int)PAD && y >= (int)PAD && y < getHeight() - (int)PAD; }
     static constexpr float ROW = 27.0f;
+    static constexpr float PAD = 12.0f;   /* room round the list, so a lit LED's glow fades out instead of ending at an edge */
 };
 
 class PSelect : public Control
@@ -386,5 +390,6 @@ private:
     swtd::Tips tips { this, "oase", kTips };
     swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "oase" };
+    std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DrEditor)
 };

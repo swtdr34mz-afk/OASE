@@ -49,8 +49,10 @@ public:
     /* the user's own programs: files in Documents/OASE/Programs, after the factory ones */
     struct UserPreset { juce::String name; std::vector<float> v; };
     std::vector<UserPreset> userPresets;
+    std::vector<juce::String> userCategories;   /* the subfolder each one is in ("" = none) */
     static juce::File presetFolder();
     void loadUserPresets();
+    void keepLegacyBank();
     int savePreset(const juce::String &name);
     void programValues(int index, std::vector<float> &v);
     /* COMPARE: the program as it was stored, against the one being edited */

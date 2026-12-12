@@ -59,7 +59,10 @@ juce_add_plugin(Oase
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     LV2URI "https://github.com/swtdr34mz-afk/OASE"
-    MICROPHONE_PERMISSION_ENABLED FALSE)
+    MICROPHONE_PERMISSION_ENABLED FALSE
+    # the standalone's Audio/MIDI settings have a "Bluetooth MIDI" button; without this text macOS kills the app
+    BLUETOOTH_PERMISSION_ENABLED TRUE
+    BLUETOOTH_PERMISSION_TEXT "OASE uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
 set(DR_DATA fonts/Poppins-Medium.ttf fonts/Poppins-Bold.ttf fonts/BarlowCondensed-SemiBold.ttf fonts/AnonymousPro-Bold.ttf res/swtdr34mz-tag.png)
 juce_add_binary_data(DrData SOURCES ${DR_DATA})
@@ -79,3 +82,14 @@ target_compile_definitions(Oase PUBLIC
 target_link_libraries(Oase
     PRIVATE DrData juce::juce_audio_utils
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+
+# CLAP (Bitwig, Reaper, FL Studio, Studio One ...) from the free-audio JUCE extension: the same plugin, one more format
+include(FetchContent)
+FetchContent_Declare(clap_juce_extensions
+    GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
+    GIT_TAG 1a1f724153f7fe9960804b045d8d708f3eb29ac3)   # (main, 9.12.2026: the tags are older than JUCE 8)
+FetchContent_MakeAvailable(clap_juce_extensions)
+clap_juce_extensions_plugin(TARGET Oase
+    CLAP_ID "com.swtdr34mz.oase"
+    CLAP_FEATURES instrument synthesizer stereo)
+

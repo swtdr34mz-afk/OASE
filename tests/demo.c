@@ -33,7 +33,7 @@ static void wav(const char *path, const float *l, const float *r, int n)
 static void load(dr_t *u, int preset)
 {
     float v[DR_NPARAM];
-    dr_preset_values(preset, v);
+    dr_legacy_values(preset, v);
     for (int i = 0; i < DR_NPARAM; i++) dr_param(u, i, v[i]);
 }
 
@@ -83,12 +83,13 @@ static stat_t phrase(dr_t *u, float *l, float *r, int n)
 
 int main(int argc, char **argv)
 {
+    CHECK(DR_NPRESETS == 4 && strcmp(DR_PRESETS[0].name, "INIT PATCH") == 0, "factory: INIT + 3 SIGNATURE");
     const int levels = argc > 1 && strcmp(argv[1], "--levels") == 0;
     const int N = SR * 5;
     float *l = calloc((size_t)N, sizeof(float)), *r = calloc((size_t)N, sizeof(float));
     dr_t *u = dr_new(SR);
     double worst = 0;
-    for (int p = 0; p < DR_NPRESETS; p++) {
+    for (int p = 0; p < DR_NLEGACY; p++) {
         dr_all_off(u);
         load(u, p);
         dr_param(u, P_VOLUME, 100.0f / 127.0f);
@@ -96,11 +97,11 @@ int main(int argc, char **argv)
         stat_t s = phrase(u, l, r, N);
         double cpu = (double)(clock() - c0) / CLOCKS_PER_SEC / 5.0 * 100.0;
         if (cpu > worst) worst = cpu;
-        if (levels) { printf("LEVEL\t%s\t%.2f\t%.4f\n", DR_PRESETS[p].name, 20.0 * log10(s.rms + 1e-9), s.peak); continue; }
-        printf("%-20s rms %6.1f dB  peak %.2f  cpu %4.1f %%\n", DR_PRESETS[p].name, 20.0 * log10(s.rms + 1e-9), s.peak, cpu);
-        CHECK(!s.nan, "%s: NaN", DR_PRESETS[p].name);
-        CHECK(s.rms > 0.003, "%s: silent", DR_PRESETS[p].name);
-        CHECK(s.peak < 0.999, "%s: clips", DR_PRESETS[p].name);
+        if (levels) { printf("LEVEL\t%s\t%.2f\t%.4f\n", DR_LEGACY[p].name, 20.0 * log10(s.rms + 1e-9), s.peak); continue; }
+        printf("%-20s rms %6.1f dB  peak %.2f  cpu %4.1f %%\n", DR_LEGACY[p].name, 20.0 * log10(s.rms + 1e-9), s.peak, cpu);
+        CHECK(!s.nan, "%s: NaN", DR_LEGACY[p].name);
+        CHECK(s.rms > 0.003, "%s: silent", DR_LEGACY[p].name);
+        CHECK(s.peak < 0.999, "%s: clips", DR_LEGACY[p].name);
         char path[96];
         snprintf(path, sizeof path, "out/%02d.wav", p);
         wav(path, l, r, N);
@@ -108,7 +109,7 @@ int main(int argc, char **argv)
         dr_all_off(u);
         load(u, p);
         stat_t q = run(u, l, r, SR / 2);
-        CHECK(q.peak < 1e-4, "%s: sounds without a key", DR_PRESETS[p].name);
+        CHECK(q.peak < 1e-4, "%s: sounds without a key", DR_LEGACY[p].name);
     }
     if (levels) return 0;
     /* the building blocks, each on its own */
@@ -136,6 +137,25 @@ int main(int argc, char **argv)
     dr_note_on_ch(u, 2, 60, 0.8f); dr_ch_bend(u, 2, 12.0f);
     stat_t s = run(u, l, r, SR / 2);
     CHECK(!s.nan && s.rms > 0.003, "mpe");
+    /* VCM: off = the sound as before; on = the voices differ, and the same voice sounds the same again */
+    {
+        const int M = SR / 2;
+        float *a = calloc((size_t)M, sizeof(float)), *b = calloc((size_t)M, sizeof(float)), *c = calloc((size_t)M, sizeof(float));
+        float *o[3] = { a, b, c };
+        for (int k = 0; k < 3; k++) {
+            dr_t *w = dr_new(SR);
+            dr_vcm(w, k ? 1.0f : 0.0f);
+            dr_note_on(w, 60, 0.8f); dr_note_on(w, 64, 0.8f); dr_note_on(w, 67, 0.8f);
+            for (int i = 0; i < M; i += 256) dr_render(w, o[k] + i, r + i, M - i < 256 ? M - i : 256);
+            dr_free(w);
+        }
+        double d1 = 0, d2 = 0;
+        for (int i = 0; i < M; i++) { d1 += fabs((double)a[i] - b[i]); d2 += fabs((double)b[i] - c[i]); }
+        printf("VCM: off vs on %.3f, on vs on again %.6f\n", d1, d2);
+        CHECK(d1 > 0.5, "vcm changes nothing");
+        CHECK(d2 == 0.0, "vcm not repeatable");
+        free(a); free(b); free(c);
+    }
     printf("\nworst cpu %.1f %% of one core (16 voices)\n%s\n", worst, fails ? "SOME TESTS FAILED" : "all tests passed");
     dr_free(u);
     free(l); free(r);
@@ -163,7 +183,7 @@ int main(int argc, char **argv)
         static float fl[64], fr[64], pv[DR_NPARAM];
         for (int it = 0; it < 120; it++) {
             dr_t *w = dr_new(48000.0f);
-            dr_preset_values(it % DR_NPRESETS, pv);
+            dr_legacy_values(it % DR_NLEGACY, pv);
             for (int i = 0; i < DR_NPARAM; i++) dr_param(w, i, it >= 30 ? RNDV(i) : pv[i]);
             NOTE(48); NOTE(55); NOTE(60); NOTE(64);
             for (int b = 0; b < 48000 / 64; b++) {
@@ -200,7 +220,7 @@ int main(int argc, char **argv)
         const char *worstWhat = "";
         for (unsigned e = 0; e < sizeof evs / sizeof evs[0]; e++) {
             dr_t *w = dr_new(48000.0f);
-            dr_preset_values(0, pv);
+            dr_legacy_values(0, pv);
             pv[evs[e].p] = evs[e].from;
             for (int i = 0; i < DR_NPARAM; i++) dr_param(w, i, pv[i]);
             NOTE(48); NOTE(55); NOTE(60);
@@ -236,12 +256,12 @@ int main(int argc, char **argv)
        with the same keys on the new patch alone, so a patch that rings on by design does not count */
     {
         static float hl[1024], hr[1024], hv[DR_NPARAM];
-        for (int k = 0; k < DR_NPRESETS; k++) {
-            int k2 = (k + 1) % DR_NPRESETS;
+        for (int k = 0; k < DR_NLEGACY; k++) {
+            int k2 = (k + 1) % DR_NLEGACY;
             double res[2];
             for (int pass = 0; pass < 2; pass++) {
                 dr_t *w = dr_new(SR);
-                dr_preset_values(pass ? k2 : k, hv);
+                dr_legacy_values(pass ? k2 : k, hv);
                 for (int i = 0; i < DR_NPARAM; i++) dr_param(w, i, hv[i]);
                 double s2 = 0;
                 int total = SR / 10 + (pass ? 0 : SR / 10) + SR / 20 + SR * 12 + SR / 10;
@@ -249,7 +269,7 @@ int main(int argc, char **argv)
                     if (step == 0) { int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; dr_render(w, hl, hr, m); M -= m; t += m; } continue; }
                     if (step == 1) { dr_note_on(w, 60, 0.8f); dr_note_on(w, 64, 0.8f); int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; dr_render(w, hl, hr, m); M -= m; t += m; } continue; }
                     if (step == 2) {
-                        if (!pass) { dr_preset_values(k2, hv); for (int i = 0; i < DR_NPARAM; i++) dr_param(w, i, hv[i]); }
+                        if (!pass) { dr_legacy_values(k2, hv); for (int i = 0; i < DR_NPARAM; i++) dr_param(w, i, hv[i]); }
                         int M = SR / 20; while (M > 0) { int m = M > 1024 ? 1024 : M; dr_render(w, hl, hr, m); M -= m; t += m; }
                         dr_note_off(w, 60); dr_note_off(w, 64);
                         continue;

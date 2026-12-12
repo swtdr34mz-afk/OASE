@@ -1,8 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (OASE) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
 #include "PluginEditor.h"
+#include "SwtdWelcome.h"
 #include <cmath>
+#include "SwtdFolder.h"
 
 /* ------------------------------------------------------------------------------- parameters --- */
 juce::String drValueText(int i, float v)
@@ -19,7 +22,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     std::vector<float> def((size_t)DR_NPARAM);
-    dr_preset_values(1, def.data());          /* (a new instance opens with the first program after INIT) */
+    dr_preset_values(0, def.data());          /* (a new instance opens with the INIT PATCH) */
     for (int i = 0; i < DR_NPARAM; i++) {
         const dr_param_t *d = dr_param_info(i);
         juce::ParameterID id{ d->id, 1 };
@@ -34,6 +37,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrProcessor::createLayout()
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([i](float v, int) { return drValueText(i, v); })));
         }
     }
+    /* VCM (not part of a sound: the instrument's own voice cards, for every sound; 0 = off) */
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{ "vcm", 1 }, "VCM", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f,
+                                                           juce::AudioParameterFloatAttributes().withLabel("%")));
     return layout;
 }
 
@@ -49,7 +55,7 @@ DrProcessor::DrProcessor()
     for (auto &l : lfoShown) l.store(0);
     for (auto &k : keyDown) k.store(false);
     engine = dr_new(44100.0f);
-    program = 1;
+    program = 0;
     uiScale.store(lastScale(false));
     uiScaleCompact.store(lastScale(true));
     uiLayout.store(1);                           /* (one format: the two rows) */
@@ -57,6 +63,7 @@ DrProcessor::DrProcessor()
     uiFinish.store(lastLook("uiFinish", 0));
     uiLcd.store(lastLook("uiLcd", 0));
     uiTint.store(lastLook("uiTint", 0));
+    keepLegacyBank();
     loadUserPresets();
     snapshotStored();
     setupRemote();
@@ -101,7 +108,7 @@ void DrProcessor::setupRemote()
 
 static juce::File settingsFile()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("OASE").getChildFile("settings.xml");
+    return swtd::folder::of("OASE").getChildFile("settings.xml");
 }
 float DrProcessor::lastScale(bool compact)
 {
@@ -231,6 +238,7 @@ void DrProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
     const juce::ScopedTryLock sl(stateLock);
     int n = buffer.getNumSamples();
     if (!sl.isLocked()) { buffer.clear(); return; }
+    if (auto *vcmp = apvts.getRawParameterValue("vcm")) dr_vcm(engine, vcmp->load() / 100.0f);   /* (VCM) */
     sendParams(false);
     if (panicRequest.exchange(0)) { dr_all_off(engine); for (auto &k : keyDown) k.store(false); }
     /* the host's tempo and place (the arpeggiator, the synced LFOs and delay) */
@@ -344,14 +352,38 @@ const juce::String DrProcessor::getProgramName(int index)
 
 juce::File DrProcessor::presetFolder()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("OASE").getChildFile("Programs");
+    return swtd::folder::of("OASE").getChildFile("Programs");
+}
+
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had the plugin before keeps the old bank,
+ * written once as their own into the Legacy folder (new players start without it). Their own are never touched. */
+void DrProcessor::keepLegacyBank()
+{
+    bool usedBefore = settingsFile().existsAsFile() || swtd::folder::of("OASE").isDirectory() || swtd::folder::of("DROMEDAR").isDirectory();
+    if (!welcome::firstRun("OASE", usedBefore))
+        return;
+    auto folder = presetFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    std::vector<float> v((size_t)DR_NPARAM);
+    for (int k = 0; k < DR_NLEGACY; k++) {
+        dr_legacy_values(k, v.data());
+        juce::XmlElement xml("OASEPROGRAM");
+        xml.setAttribute("name", juce::String(DR_LEGACY[k].name));
+        xml.setAttribute("version", 1);
+        for (int i = 0; i < P_INSTRUMENT; i++) xml.setAttribute(dr_param_info(i)->id, (double)v[(size_t)i]);
+        auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(DR_LEGACY[k].name) + ".slova");
+        if (!f.existsAsFile())
+            xml.writeTo(f);
+    }
 }
 
 void DrProcessor::loadUserPresets()
 {
     userPresets.clear();
-    auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.slova");
-    files.sort();
+    userCategories.clear();
+    /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
+    auto files = swtd::presets::files(presetFolder(), "*.slova", {"DROMEDAR"});
     std::vector<float> def((size_t)DR_NPARAM);
     dr_preset_values(0, def.data());
     for (auto &f : files)
@@ -364,6 +396,7 @@ void DrProcessor::loadUserPresets()
             for (int i = 0; i < DR_NPARAM; i++)
                 u.v[(size_t)i] = juce::jlimit(0.0f, dr_param_max(i), (float)xml->getDoubleAttribute(dr_param_info(i)->id, def[(size_t)i]));
             userPresets.push_back(std::move(u));
+            userCategories.push_back(swtd::presets::categoryOf(f, presetFolder()));
         }
 }
 

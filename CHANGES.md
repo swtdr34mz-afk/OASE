@@ -7,6 +7,36 @@ the Discord post follow.
 ## Unreleased
 
 - The brand on the panel now carries our own /// mark instead of the old "SD" letters.
+
+## 0.4.5
+- Your own files (presets, settings) now live together in one main folder, Documents/swtdr34mz/<plugin>, instead of a folder per plugin directly in Documents. An existing folder moves in by itself on the first start. <!-- no-announce -->
+
+## 0.4.4
+- Your own presets come back: sounds saved in another place (an older name of the plugin's folder, or Documents/AppData when one of them was blocked on a start) are gathered once into your presets, folders included; nothing is overwritten or deleted <!-- no-announce -->
+
+## 0.4.3
+- Mac: the standalone app no longer crashes when you press "Bluetooth MIDI" in the Audio/MIDI settings - macOS now asks once for Bluetooth access and Bluetooth MIDI devices work <!-- no-announce -->
+
+## 0.4.2
+- New: the manual is now inside the plugin. "?" → Manual opens it right on the panel, no internet needed (Esc or X closes it). The online manual with pictures is still one click away. <!-- no-announce -->
+
+## 0.4.1
+- Your own presets can live in folders now: every subfolder of your preset folder (Bass, Pluck, Pads ...) shows up as its own category in the preset menu <!-- no-announce -->
+
+## 0.4.0
+- A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - CARAVAN AT DUSK (pad), OASIS BRASS (poly) and DUNE BASS (bass). OASE is an instrument to learn, not a preset dispenser
+- Already had OASE? Your own programs stay right where they are, and the old factory programs are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
+
+## 0.3.0
+- Fix: FADERS page - a lit LED's glow is no longer cut off at the list's edge
+- Delay: ping-pong now even on both sides, new PONG-PING mode, the right side at its own time (3/4, 2/3, 1/2 … 2x), and a MONO switch – on the fader page and the DELAY page
+
+## 0.2.3
+- New: VCM (the programs menu): every voice gets its own small, fixed character - a few cents off, a filter a little brighter or darker, a touch louder or quieter - like a real instrument built from voice cards. OFF by default, so existing sounds stay as they are
+- New: CLAP version in every download (Windows: put the .clap into C:\Program Files\Common Files\CLAP, Linux: ~/.clap; the Mac installer does it for you)
+<!-- no-announce -->
+
 ## 0.2.2
 - Fader page tidied up: the display sits big in the first row (as large as on the panel), the LED switches stacked in pairs, longer faders, larger print; the help key no longer covers the display
 - The display behind glass: a soft reflection of the studio's ceiling lamp and a little dust; every fader cap sits and wears a little differently; light wear and dust over the whole surface
@@ -44,7 +74,6 @@ the Discord post follow.
 
 ## 0.1.1
 The display sharp at every window size: its dots sit on whole screen pixels, no more stripes over the text and the lit bars.
-
 
 ## 0.1.0
 First release: a big analog-style polysynth, a desktop instrument without keys.

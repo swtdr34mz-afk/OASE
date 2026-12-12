@@ -75,7 +75,7 @@ enum {
     P_DST_TYPE, P_DST_DRIVE, P_DST_TONE, P_DST_MIX, P_DST_LEVEL,
     P_PH_RATE, P_PH_DEPTH, P_PH_FB, P_PH_MIX,
     P_CH_MODE, P_CH_RATE, P_CH_DEPTH, P_CH_FB, P_CH_MIX,
-    P_DL_TIME, P_DL_SYNC, P_DL_FB, P_DL_PING, P_DL_MIX,
+    P_DL_TIME, P_DL_SYNC, P_DL_FB, P_DL_PING, P_DL_MIX, P_DL_RTIME, P_DL_MONO,
     P_RV_SIZE, P_RV_PRE, P_RV_DARK, P_RV_DAMP, P_RV_MIX,
     /* the instrument (not the patch's) */
     P_VOICES, P_TUNE, P_VOLUME, P_MPE, P_MPE_RANGE, P_RIBBON,
@@ -154,6 +154,7 @@ void dr_ch_pressure(dr_t *u, int ch, float v);
 void dr_ch_slide(dr_t *u, int ch, float v);        /* CC 74 on the note's channel, 0..1 */
 void dr_all_off(dr_t *u);
 void dr_render(dr_t *u, float *l, float *r, int n);
+void dr_vcm(dr_t *u, float amount);   /* VCM 0..1: each voice its own fixed character (0: all alike) */
 
 /* for the panel */
 int dr_active(const dr_t *u);
