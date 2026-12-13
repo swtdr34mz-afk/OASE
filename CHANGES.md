@@ -5,6 +5,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+
+## 0.4.10
 - HiDPI screens (Cubase on Windows at 150 % or 200 %): the window fits the screen, resize corner included <!-- no-announce -->
 
 ## 0.4.9
