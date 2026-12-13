@@ -804,6 +804,7 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
         addAndMakeVisible(*welcomeCard);
         welcomeCard->setBounds(getLocalBounds());
     }
+    swtd::fitToScreen(*this);   /* never larger than the screen it opens on, HiDPI included */
 }
 
 /* the window's shape for the layout (the long top, or compact), at the scale kept for it */
