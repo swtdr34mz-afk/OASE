@@ -175,6 +175,7 @@ void DrProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     dr_set_rate(engine, (float)sampleRate);
     for (int i = 0; i < DR_NPARAM; i++) sent[i] = -1.0f;
     sendParams(true);
+    std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void DrProcessor::sendParams(bool all)
