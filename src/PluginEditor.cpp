@@ -773,8 +773,7 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     fitLayout();
     help.withManual(kManual, juce::String::fromUTF8("OASE"));
     addAndMakeVisible(help);
-    help.kofiNear(3.0f, 0.0f);   // the Ko-fi button's own place (it touched the panel beside the ?)
-    help.place(0.5f, 0.03f, 0.011f);
+    help.place(0.958f, 0.944f, 0.011f);
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(pt);
         swtd::Found f;
@@ -832,7 +831,7 @@ void DrEditor::resized()
         welcomeCard->setBounds(getLocalBounds());
     /* the help key: over the panel's top middle; on the fader page left of PANEL, clear of the display */
     if (shell.paletteOpen()) help.place(0.925f, 0.038f, 0.011f);
-    else help.place(0.5f, 0.03f, 0.011f);
+    else help.place(0.958f, 0.944f, 0.011f);
     float s = (float)getWidth() / (float)shell.layoutW();
     shell.setTransform(juce::AffineTransform::scale(s));
     if (ready) proc.uiScaleCompact.store(s);
