@@ -773,6 +773,7 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     fitLayout();
     help.withManual(kManual, juce::String::fromUTF8("OASE"));
     addAndMakeVisible(help);
+    help.kofiNear(3.0f, 0.0f);   // the Ko-fi button's own place (it touched the panel beside the ?)
     help.place(0.5f, 0.03f, 0.011f);
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(pt);
