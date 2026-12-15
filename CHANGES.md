@@ -1,6 +1,9 @@
 # OASE – changes
 
 The newest first. Pull requests write their notes under "## Unreleased" and leave VERSION alone: after the merge
+- New: a small Ko-fi button beside the ? (and "Support me on Ko-fi" in its menu). <!-- no-announce -->
+- New: the Mac app has its own icon. <!-- no-announce -->
+- Fix: built with JUCE 8.0.15 (window under Wine). <!-- no-announce -->
 into main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and
 the Discord post follow.
 
