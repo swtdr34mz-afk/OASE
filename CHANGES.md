@@ -1,13 +1,13 @@
 # OASE – changes
 
 The newest first. Pull requests write their notes under "## Unreleased" and leave VERSION alone: after the merge
-- New: a small Ko-fi button beside the ? (and "Support me on Ko-fi" in its menu). <!-- no-announce -->
-- New: the Mac app has its own icon. <!-- no-announce -->
-- Fix: built with JUCE 8.0.15 (window under Wine). <!-- no-announce -->
 into main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and
 the Discord post follow.
 
 ## Unreleased
+- New: a small Ko-fi button beside the ? (and "Support me on Ko-fi" in its menu). <!-- no-announce -->
+- New: the Mac app has its own icon. <!-- no-announce -->
+- Fix: built with JUCE 8.0.15 (window under Wine). <!-- no-announce -->
 
 ## 0.4.14
 - Filter: the resonance gives out towards the very top, as an analogue filter's does - no piercing whistle with the cutoff and resonance all the way up. Self-oscillation below 10 kHz plays as before. <!-- no-announce -->
