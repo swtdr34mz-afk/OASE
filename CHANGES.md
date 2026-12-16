@@ -8,6 +8,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+
+## 0.4.14
 - Filter: the resonance gives out towards the very top, as an analogue filter's does - no piercing whistle with the cutoff and resonance all the way up. Self-oscillation below 10 kHz plays as before. <!-- no-announce -->
 
 ## 0.4.13
