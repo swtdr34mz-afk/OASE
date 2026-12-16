@@ -12,6 +12,17 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef RES_TOP_CUT
+#define RES_TOP_CUT 0.4f
+#endif
+/* the resonance gives out towards the very top, as an analogue filter's does: no piercing whistle with the cutoff and
+ * the resonance all the way up (from 10 kHz to 17.5 kHz up to RES_TOP_CUT less; below as before) */
+static inline float res_top(float hz)
+{
+    float t = (log2f(hz > 1.0f ? hz : 1.0f) - 13.29f) * (1.0f / 0.81f);
+    t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+    return 1.0f - RES_TOP_CUT * t * (2.0f - t);
+}
 
 #define TWO_PI 6.28318530718f
 #define PI_F 3.14159265359f
@@ -338,7 +349,7 @@ static void ladder_coef(ladder_c *c, float fc, float res, float sr)
 {
     float g = tanf(PI_F * clampf(fc, 10.0f, sr * 0.45f) / sr);
     c->G = g / (1.0f + g);
-    c->k = 4.15f * res * res;
+    c->k = 4.15f * res * res * res_top(fc);
     c->comp = 1.0f + 0.55f * c->k;
 }
 static inline float ladder_run(ladder_t *f, const ladder_c *c, float x)
@@ -363,7 +374,7 @@ typedef struct { float g, k, a1; } svf_c;
 static void svf_coef(svf_c *c, float fc, float res, float sr)
 {
     c->g = tanf(PI_F * clampf(fc, 10.0f, sr * 0.45f) / sr);
-    c->k = 2.0f - 1.96f * res;                    /* (2: no resonance; near 0: it rings on its own) */
+    c->k = 2.0f - 1.96f * res * res_top(fc);      /* (2: no resonance; near 0: it rings on its own) */
     c->a1 = 1.0f / (1.0f + c->g * (c->g + c->k));
 }
 static inline void svf_run(voice_t *v, const svf_c *c, float x, float *lp, float *bpo, float *hp)
