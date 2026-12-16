@@ -5,6 +5,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+
+## 0.4.15
 - New: a small Ko-fi button beside the ? (and "Support me on Ko-fi" in its menu). <!-- no-announce -->
 - New: the Mac app has its own icon. <!-- no-announce -->
 - Fix: built with JUCE 8.0.15 (window under Wine). <!-- no-announce -->
