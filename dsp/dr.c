@@ -464,7 +464,7 @@ static void voice_render(dr_t *s, voice_t *v, float *l, float *r, int n)
     }
     /* ------------------------------------------------ pitch */
     float bend = s->bend * (float)ch(s, P_BEND) + (mpe ? v->mbend : 0.0f);
-    float base = v->pitch + bend + bp(s, P_TUNE) * 0.5f + v->det * 0.01f + vk->cents * 0.01f + md[MD_PITCH] * 24.0f;
+    float base = v->pitch + bend + bp(s, P_TUNE) * 0.5f + v->det * 0.01f + swtd_vcm_cents(vk, v->pitch) * 0.01f + md[MD_PITCH] * 24.0f;
     const float env1 = sgnsq(bp(s, P_O2_ENV1)) * 48.0f * e1;
     const int ed = ch(s, P_ENV1_DEST);
     float p1 = base + (float)(ch(s, P_O1_SEMI) - 24) + bp(s, P_O1_CENTS) * 0.5f + bp(s, P_O1_FINE) * 0.1f + md[MD_O1_PITCH] * 24.0f
