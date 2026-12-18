@@ -7,6 +7,7 @@
  * they change. Our own artwork: the fields flow into each other through a soft waist where two belong together
  * (OSC 1 and OSC 2, FILTER 1 and FILTER 2), the names sit in small rounded frames, the brand rides on two dunes. */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "BinaryData.h"
 #include "Art.h"
 #include <cmath>
@@ -227,7 +228,7 @@ void PanelView::build()
     auto toggle = [&S, &P](int p) {
         return [&S, &P, p] {
             auto *par = P.param(p);
-            par->beginChangeGesture(); P.setValue(p, P.value(p) > 0.5f ? 0.0f : 1.0f); par->endChangeGesture();
+            swtd::gestureBegin(par); P.setValue(p, P.value(p) > 0.5f ? 0.0f : 1.0f); swtd::gestureEnd(par);
             S.touched(p);
         };
     };
@@ -235,7 +236,7 @@ void PanelView::build()
         return [&S, &P, p] {
             auto *par = P.param(p);
             int n = (int)dr_param_max(p) + 1, v = ((int)std::lround(P.value(p)) + 1) % n;
-            par->beginChangeGesture(); P.setValue(p, (float)v); par->endChangeGesture();
+            swtd::gestureBegin(par); P.setValue(p, (float)v); swtd::gestureEnd(par);
             S.touched(p);
         };
     };

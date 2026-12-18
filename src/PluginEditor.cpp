@@ -3,6 +3,7 @@
 /* What the panel's parts do: the fonts, the controls (knobs, keys with their LEDs, LED lists, the ribbon), the graphic
  * LCD and its pages, the programs (the list, stepping, STORE, COMPARE), the finishes, the window (its size kept). */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "BinaryData.h"
@@ -100,8 +101,8 @@ bool Control::hostMenu(const juce::MouseEvent &e)
     shell.showHostMenu(index());
     return true;
 }
-void Control::begin() { int i = index(); if (i >= 0) { shell.proc.param(i)->beginChangeGesture(); shell.touched(i); } }
-void Control::end() { int i = index(); if (i >= 0) shell.proc.param(i)->endChangeGesture(); }
+void Control::begin() { int i = index(); if (i >= 0) { swtd::gestureBegin(shell.proc.param(i)); shell.touched(i); } }
+void Control::end() { int i = index(); if (i >= 0) swtd::gestureEnd(shell.proc.param(i)); }
 bool Control::changed()
 {
     float v = value();
@@ -169,7 +170,7 @@ void Knob::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetail
     float m = dr_param_max(i);
     auto k = dr_param_info(i)->kind;
     float step = (k == PK_CHOICE || k == PK_SWITCH) ? 1.0f / juce::jmax(1.0f, m) : 1.0f / 127.0f;
-    begin(); setNorm(norm() + (w.deltaY > 0 ? step : -step) * (std::abs(w.deltaY) > 0.3f ? 3.0f : 1.0f)); end();
+    begin(); setNorm(norm() + ((swtd::wheelSteps(this, w) * step)) * (std::abs(w.deltaY) > 0.3f ? 3.0f : 1.0f)); end();
 }
 
 /* ----------------------------------------------------------------------------------- button --- */
@@ -496,7 +497,7 @@ void Lcd::mouseDown(const juce::MouseEvent &e)
         amtParam = p;
         amtFrom = shell.proc.value(p);
         dragY = e.getPosition().y;
-        shell.proc.param(p)->beginChangeGesture();
+        swtd::gestureBegin(shell.proc.param(p));
         shell.touched(p);
         return;
     }
@@ -509,9 +510,9 @@ void Lcd::mouseDown(const juce::MouseEvent &e)
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMaximumNumColumns(3), [self, p](int r) {
         if (self == nullptr || r <= 0) return;
         auto *prm = self->shell.proc.param(p);
-        prm->beginChangeGesture();
+        swtd::gestureBegin(prm);
         prm->setValueNotifyingHost(prm->convertTo0to1((float)(r - 1)));
-        prm->endChangeGesture();
+        swtd::gestureEnd(prm);
         self->shell.touched(p);
         self->repaint();
     });
@@ -530,7 +531,7 @@ void Lcd::mouseDrag(const juce::MouseEvent &e)
 }
 void Lcd::mouseUp(const juce::MouseEvent &)
 {
-    if (amtParam >= 0) shell.proc.param(amtParam)->endChangeGesture();
+    if (amtParam >= 0) swtd::gestureEnd(shell.proc.param(amtParam));
     amtParam = -1;
 }
 void Lcd::mouseDoubleClick(const juce::MouseEvent &e)
@@ -540,14 +541,14 @@ void Lcd::mouseDoubleClick(const juce::MouseEvent &e)
     const int p = P_M1_SRC + 3 * slot + 2;          /* AMOUNT: back to none */
     auto *prm = shell.proc.param(p);
     const auto *info = dr_param_info(p);
-    prm->beginChangeGesture();
+    swtd::gestureBegin(prm);
     prm->setValueNotifyingHost(prm->convertTo0to1(info && info->kind == PK_BI ? 0.5f * dr_param_max(p) : 0.0f));
-    prm->endChangeGesture();
+    swtd::gestureEnd(prm);
     shell.touched(p);
 }
 void Lcd::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
 {
-    if (w.deltaY != 0) shell.stepPatch(w.deltaY > 0 ? -1 : 1);
+    if (w.deltaY != 0) shell.stepPatch((-swtd::wheelSteps(this, w)));
 }
 
 /* ------------------------------------------------------------------------------------ shell --- */
