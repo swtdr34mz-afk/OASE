@@ -6,6 +6,7 @@
  * host's menu. The sections flow into as many rows as the window's width needs, each row spread to fill it. In the
  * panel's finish (light or dark). */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "Art.h"
 #include <cmath>
 
@@ -86,7 +87,7 @@ void PFader::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDeta
     int i = index();
     auto k = dr_param_info(i)->kind;
     float step = (k == PK_CHOICE || k == PK_SWITCH) ? 1.0f / juce::jmax(1.0f, dr_param_max(i)) : 1.0f / 127.0f;
-    begin(); setNorm(norm() + (w.deltaY > 0 ? step : -step)); end();
+    begin(); setNorm(norm() + ((swtd::wheelSteps(this, w) * step))); end();
 }
 
 void PLeds::paint(juce::Graphics &g)
@@ -146,7 +147,7 @@ void PSelect::mouseDown(const juce::MouseEvent &e)
 void PSelect::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
 {
     if (w.deltaY == 0.0f) return;
-    int d = w.deltaY > 0 ? -1 : 1;
+    int d = (-swtd::wheelSteps(this, w));
     begin(); setValue(value() + (float)d); end();
     repaint();
 }
