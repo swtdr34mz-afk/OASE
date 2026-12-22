@@ -15,32 +15,46 @@ using juce::Colour;
 
 namespace {
 constexpr float PI = 3.14159265f;
-/* the LCD's font: 5 x 7 dots, ASCII 32 .. 126, a column a byte, the top dot the lowest bit */
-const uint8_t F57[95][5] = {
-    { 0x00, 0x00, 0x00, 0x00, 0x00 }, { 0x00, 0x00, 0x5F, 0x00, 0x00 }, { 0x00, 0x07, 0x00, 0x07, 0x00 }, { 0x14, 0x7F, 0x14, 0x7F, 0x14 },
-    { 0x24, 0x2A, 0x7F, 0x2A, 0x12 }, { 0x23, 0x13, 0x08, 0x64, 0x62 }, { 0x36, 0x49, 0x56, 0x20, 0x50 }, { 0x00, 0x08, 0x07, 0x03, 0x00 },
-    { 0x00, 0x1C, 0x22, 0x41, 0x00 }, { 0x00, 0x41, 0x22, 0x1C, 0x00 }, { 0x2A, 0x1C, 0x7F, 0x1C, 0x2A }, { 0x08, 0x08, 0x3E, 0x08, 0x08 },
-    { 0x00, 0x80, 0x70, 0x30, 0x00 }, { 0x08, 0x08, 0x08, 0x08, 0x08 }, { 0x00, 0x00, 0x60, 0x60, 0x00 }, { 0x20, 0x10, 0x08, 0x04, 0x02 },
-    { 0x3E, 0x51, 0x49, 0x45, 0x3E }, { 0x00, 0x42, 0x7F, 0x40, 0x00 }, { 0x72, 0x49, 0x49, 0x49, 0x46 }, { 0x21, 0x41, 0x49, 0x4D, 0x33 },
-    { 0x18, 0x14, 0x12, 0x7F, 0x10 }, { 0x27, 0x45, 0x45, 0x45, 0x39 }, { 0x3C, 0x4A, 0x49, 0x49, 0x31 }, { 0x41, 0x21, 0x11, 0x09, 0x07 },
-    { 0x36, 0x49, 0x49, 0x49, 0x36 }, { 0x46, 0x49, 0x49, 0x29, 0x1E }, { 0x00, 0x00, 0x14, 0x00, 0x00 }, { 0x00, 0x40, 0x34, 0x00, 0x00 },
-    { 0x00, 0x08, 0x14, 0x22, 0x41 }, { 0x14, 0x14, 0x14, 0x14, 0x14 }, { 0x00, 0x41, 0x22, 0x14, 0x08 }, { 0x02, 0x01, 0x59, 0x09, 0x06 },
-    { 0x3E, 0x41, 0x5D, 0x59, 0x4E }, { 0x7C, 0x12, 0x11, 0x12, 0x7C }, { 0x7F, 0x49, 0x49, 0x49, 0x36 }, { 0x3E, 0x41, 0x41, 0x41, 0x22 },
-    { 0x7F, 0x41, 0x41, 0x41, 0x3E }, { 0x7F, 0x49, 0x49, 0x49, 0x41 }, { 0x7F, 0x09, 0x09, 0x09, 0x01 }, { 0x3E, 0x41, 0x41, 0x51, 0x73 },
-    { 0x7F, 0x08, 0x08, 0x08, 0x7F }, { 0x00, 0x41, 0x7F, 0x41, 0x00 }, { 0x20, 0x40, 0x41, 0x3F, 0x01 }, { 0x7F, 0x08, 0x14, 0x22, 0x41 },
-    { 0x7F, 0x40, 0x40, 0x40, 0x40 }, { 0x7F, 0x02, 0x1C, 0x02, 0x7F }, { 0x7F, 0x04, 0x08, 0x10, 0x7F }, { 0x3E, 0x41, 0x41, 0x41, 0x3E },
-    { 0x7F, 0x09, 0x09, 0x09, 0x06 }, { 0x3E, 0x41, 0x51, 0x21, 0x5E }, { 0x7F, 0x09, 0x19, 0x29, 0x46 }, { 0x26, 0x49, 0x49, 0x49, 0x32 },
-    { 0x03, 0x01, 0x7F, 0x01, 0x03 }, { 0x3F, 0x40, 0x40, 0x40, 0x3F }, { 0x1F, 0x20, 0x40, 0x20, 0x1F }, { 0x3F, 0x40, 0x38, 0x40, 0x3F },
-    { 0x63, 0x14, 0x08, 0x14, 0x63 }, { 0x03, 0x04, 0x78, 0x04, 0x03 }, { 0x61, 0x59, 0x49, 0x4D, 0x43 }, { 0x00, 0x7F, 0x41, 0x41, 0x41 },
-    { 0x02, 0x04, 0x08, 0x10, 0x20 }, { 0x00, 0x41, 0x41, 0x41, 0x7F }, { 0x04, 0x02, 0x01, 0x02, 0x04 }, { 0x40, 0x40, 0x40, 0x40, 0x40 },
-    { 0x00, 0x03, 0x07, 0x08, 0x00 }, { 0x20, 0x54, 0x54, 0x78, 0x40 }, { 0x7F, 0x28, 0x44, 0x44, 0x38 }, { 0x38, 0x44, 0x44, 0x44, 0x28 },
-    { 0x38, 0x44, 0x44, 0x28, 0x7F }, { 0x38, 0x54, 0x54, 0x54, 0x18 }, { 0x00, 0x08, 0x7E, 0x09, 0x02 }, { 0x18, 0xA4, 0xA4, 0x9C, 0x78 },
-    { 0x7F, 0x08, 0x04, 0x04, 0x78 }, { 0x00, 0x44, 0x7D, 0x40, 0x00 }, { 0x20, 0x40, 0x40, 0x3D, 0x00 }, { 0x7F, 0x10, 0x28, 0x44, 0x00 },
-    { 0x00, 0x41, 0x7F, 0x40, 0x00 }, { 0x7C, 0x04, 0x78, 0x04, 0x78 }, { 0x7C, 0x08, 0x04, 0x04, 0x78 }, { 0x38, 0x44, 0x44, 0x44, 0x38 },
-    { 0xFC, 0x18, 0x24, 0x24, 0x18 }, { 0x18, 0x24, 0x24, 0x18, 0xFC }, { 0x7C, 0x08, 0x04, 0x04, 0x08 }, { 0x48, 0x54, 0x54, 0x54, 0x24 },
-    { 0x04, 0x04, 0x3F, 0x44, 0x24 }, { 0x3C, 0x40, 0x40, 0x20, 0x7C }, { 0x1C, 0x20, 0x40, 0x20, 0x1C }, { 0x3C, 0x40, 0x30, 0x40, 0x3C },
-    { 0x44, 0x28, 0x10, 0x28, 0x44 }, { 0x4C, 0x90, 0x90, 0x90, 0x7C }, { 0x44, 0x64, 0x54, 0x4C, 0x44 }, { 0x00, 0x08, 0x36, 0x41, 0x00 },
-    { 0x00, 0x00, 0x77, 0x00, 0x00 }, { 0x00, 0x41, 0x36, 0x08, 0x00 }, { 0x02, 0x01, 0x02, 0x04, 0x02 },
+/* the display's letters, after the graphic LCDs of the late nineties: a narrow capital of 4 x 7 dots (its width, then its rows, the
+ * left dot the highest of five bits) and a tall one of 6 x 13, two dots thick (its rows, the left dot the highest of six bits) */
+struct Small { char c; uint8_t w, r[7]; };
+const Small F47[] = {
+    { 'A', 4, { 12, 18, 18, 30, 18, 18, 18 } }, { 'B', 4, { 28, 18, 18, 28, 18, 18, 28 } }, { 'C', 4, { 12, 18, 16, 16, 16, 18, 12 } }, { 'D', 4, { 28, 18, 18, 18, 18, 18, 28 } },
+    { 'E', 4, { 30, 16, 16, 28, 16, 16, 30 } }, { 'F', 4, { 30, 16, 16, 28, 16, 16, 16 } }, { 'G', 4, { 12, 18, 16, 22, 18, 18, 14 } }, { 'H', 4, { 18, 18, 18, 30, 18, 18, 18 } },
+    { 'I', 3, { 28, 8, 8, 8, 8, 8, 28 } }, { 'J', 4, { 6, 2, 2, 2, 2, 18, 12 } }, { 'K', 4, { 18, 18, 20, 24, 20, 18, 18 } }, { 'L', 4, { 16, 16, 16, 16, 16, 16, 30 } },
+    { 'M', 5, { 17, 27, 21, 21, 17, 17, 17 } }, { 'N', 4, { 18, 26, 26, 22, 22, 18, 18 } }, { 'O', 4, { 12, 18, 18, 18, 18, 18, 12 } }, { 'P', 4, { 28, 18, 18, 28, 16, 16, 16 } },
+    { 'Q', 4, { 12, 18, 18, 18, 18, 20, 10 } }, { 'R', 4, { 28, 18, 18, 28, 20, 18, 18 } }, { 'S', 4, { 14, 16, 16, 12, 2, 2, 28 } }, { 'T', 3, { 28, 8, 8, 8, 8, 8, 8 } },
+    { 'U', 4, { 18, 18, 18, 18, 18, 18, 12 } }, { 'V', 5, { 17, 17, 17, 17, 10, 10, 4 } }, { 'W', 5, { 17, 17, 17, 21, 21, 21, 10 } }, { 'X', 4, { 18, 18, 12, 12, 12, 18, 18 } },
+    { 'Y', 5, { 17, 17, 10, 4, 4, 4, 4 } }, { 'Z', 4, { 30, 2, 4, 8, 16, 16, 30 } }, { '0', 4, { 12, 18, 22, 26, 18, 18, 12 } }, { '1', 3, { 8, 24, 8, 8, 8, 8, 28 } },
+    { '2', 4, { 12, 18, 2, 4, 8, 16, 30 } }, { '3', 4, { 12, 18, 2, 12, 2, 18, 12 } }, { '4', 4, { 4, 12, 20, 20, 30, 4, 4 } }, { '5', 4, { 30, 16, 28, 2, 2, 18, 12 } },
+    { '6', 4, { 12, 16, 16, 28, 18, 18, 12 } }, { '7', 4, { 30, 2, 2, 4, 8, 8, 8 } }, { '8', 4, { 12, 18, 18, 12, 18, 18, 12 } }, { '9', 4, { 12, 18, 18, 14, 2, 2, 12 } },
+    { '-', 3, { 0, 0, 0, 28, 0, 0, 0 } }, { '+', 3, { 0, 0, 8, 28, 8, 0, 0 } }, { '.', 1, { 0, 0, 0, 0, 0, 16, 16 } }, { ',', 2, { 0, 0, 0, 0, 0, 8, 16 } },
+    { ':', 1, { 0, 16, 16, 0, 16, 16, 0 } }, { '/', 4, { 2, 2, 4, 4, 8, 16, 16 } }, { '%', 4, { 18, 2, 4, 4, 8, 16, 18 } }, { '&', 4, { 8, 20, 20, 8, 22, 20, 10 } },
+    { '\'', 1, { 16, 16, 0, 0, 0, 0, 0 } }, { '"', 3, { 20, 20, 0, 0, 0, 0, 0 } }, { '(', 2, { 8, 16, 16, 16, 16, 16, 8 } }, { ')', 2, { 16, 8, 8, 8, 8, 8, 16 } },
+    { '<', 3, { 0, 4, 8, 16, 8, 4, 0 } }, { '>', 3, { 0, 16, 8, 4, 8, 16, 0 } }, { '*', 3, { 0, 20, 8, 28, 8, 20, 0 } }, { '=', 3, { 0, 0, 28, 0, 28, 0, 0 } },
+    { '#', 5, { 10, 10, 31, 10, 31, 10, 10 } }, { '?', 4, { 12, 18, 2, 4, 8, 0, 8 } }, { '!', 1, { 16, 16, 16, 16, 16, 0, 16 } }, { '_', 4, { 0, 0, 0, 0, 0, 0, 30 } },
+    { ' ', 2, { 0, 0, 0, 0, 0, 0, 0 } },
+};
+struct Big { char c; uint8_t r[13]; };
+const Big F612[] = {
+    { 'A', { 12, 30, 63, 51, 51, 51, 63, 63, 51, 51, 51, 51, 0 } }, { 'B', { 62, 63, 51, 51, 51, 63, 63, 51, 51, 51, 63, 62, 0 } }, { 'C', { 30, 63, 51, 51, 48, 48, 48, 48, 51, 51, 63, 30, 0 } },
+    { 'D', { 60, 62, 55, 51, 51, 51, 51, 51, 51, 55, 62, 60, 0 } }, { 'E', { 63, 63, 48, 48, 48, 62, 62, 48, 48, 48, 63, 63, 0 } }, { 'F', { 63, 63, 48, 48, 48, 62, 62, 48, 48, 48, 48, 48, 0 } },
+    { 'G', { 30, 63, 51, 51, 48, 48, 63, 63, 51, 51, 63, 30, 0 } }, { 'H', { 51, 51, 51, 51, 51, 63, 63, 51, 51, 51, 51, 51, 0 } }, { 'I', { 30, 30, 12, 12, 12, 12, 12, 12, 12, 12, 30, 30, 0 } },
+    { 'J', { 3, 3, 3, 3, 3, 3, 3, 3, 51, 51, 63, 30, 0 } }, { 'K', { 51, 55, 62, 60, 60, 56, 56, 60, 60, 62, 55, 51, 0 } }, { 'L', { 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 63, 63, 0 } },
+    { 'M', { 51, 59, 63, 63, 63, 63, 51, 51, 51, 51, 51, 51, 0 } }, { 'N', { 51, 51, 59, 59, 63, 63, 63, 63, 55, 55, 51, 51, 0 } }, { 'O', { 30, 63, 51, 51, 51, 51, 51, 51, 51, 51, 63, 30, 0 } },
+    { 'P', { 62, 63, 51, 51, 51, 63, 62, 48, 48, 48, 48, 48, 0 } }, { 'Q', { 30, 63, 51, 51, 51, 51, 51, 63, 63, 55, 63, 31, 0 } }, { 'R', { 62, 63, 51, 51, 51, 63, 62, 62, 54, 55, 51, 51, 0 } },
+    { 'S', { 30, 63, 51, 51, 56, 28, 14, 7, 51, 51, 63, 30, 0 } }, { 'T', { 63, 63, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 0 } }, { 'U', { 51, 51, 51, 51, 51, 51, 51, 51, 51, 51, 63, 30, 0 } },
+    { 'V', { 51, 51, 51, 51, 51, 51, 51, 59, 31, 30, 14, 12, 0 } }, { 'W', { 51, 51, 51, 51, 51, 63, 63, 63, 63, 63, 63, 30, 0 } }, { 'X', { 51, 51, 51, 63, 30, 30, 30, 30, 63, 51, 51, 51, 0 } },
+    { 'Y', { 51, 51, 51, 51, 63, 30, 12, 12, 12, 12, 12, 12, 0 } }, { 'Z', { 63, 63, 3, 7, 6, 14, 28, 24, 56, 48, 63, 63, 0 } }, { '0', { 30, 63, 51, 55, 55, 63, 63, 63, 59, 51, 63, 30, 0 } },
+    { '1', { 12, 28, 60, 60, 12, 12, 12, 12, 12, 12, 63, 63, 0 } }, { '2', { 30, 63, 51, 51, 7, 14, 12, 28, 56, 48, 63, 63, 0 } }, { '3', { 30, 63, 51, 3, 31, 31, 3, 3, 3, 51, 63, 30, 0 } },
+    { '4', { 6, 6, 14, 14, 30, 30, 62, 63, 15, 6, 6, 6, 0 } }, { '5', { 63, 63, 48, 48, 62, 63, 3, 3, 3, 51, 63, 30, 0 } }, { '6', { 30, 63, 51, 48, 48, 62, 63, 51, 51, 51, 63, 30, 0 } },
+    { '7', { 63, 63, 3, 3, 7, 14, 28, 24, 24, 24, 24, 24, 0 } }, { '8', { 30, 63, 51, 51, 51, 63, 63, 51, 51, 51, 63, 30, 0 } }, { '9', { 30, 63, 51, 51, 51, 63, 31, 3, 3, 51, 63, 30, 0 } },
+    { '-', { 0, 0, 0, 0, 0, 30, 30, 0, 0, 0, 0, 0, 0 } }, { '+', { 0, 0, 0, 12, 12, 63, 63, 12, 12, 0, 0, 0, 0 } }, { '.', { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 12, 0 } },
+    { ',', { 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 12, 28, 24 } }, { ':', { 0, 0, 0, 12, 12, 0, 0, 0, 12, 12, 0, 0, 0 } }, { '/', { 3, 3, 7, 6, 14, 12, 12, 28, 24, 56, 48, 48, 0 } },
+    { '&', { 28, 28, 60, 60, 28, 28, 60, 63, 55, 55, 63, 31, 0 } }, { '\'', { 12, 12, 12, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0 } }, { '"', { 54, 54, 54, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+    { '(', { 6, 14, 28, 24, 24, 24, 24, 24, 24, 28, 14, 6, 0 } }, { ')', { 24, 28, 14, 6, 6, 6, 6, 6, 6, 14, 28, 24, 0 } }, { '*', { 0, 0, 51, 63, 30, 63, 63, 30, 63, 51, 0, 0, 0 } },
+    { '=', { 0, 0, 0, 63, 63, 0, 0, 63, 63, 0, 0, 0, 0 } }, { '%', { 51, 51, 7, 6, 14, 12, 12, 28, 24, 56, 51, 51, 0 } }, { '#', { 0, 30, 30, 63, 63, 30, 30, 63, 63, 30, 30, 0, 0 } },
+    { '?', { 30, 63, 51, 3, 7, 6, 14, 12, 12, 0, 12, 12, 0 } }, { '!', { 12, 12, 12, 12, 12, 12, 12, 12, 12, 0, 12, 12, 0 } },
 };
 float physScale(juce::Graphics &g) { return juce::jlimit(1.0f, 3.0f, std::ceil(g.getInternalContext().getPhysicalPixelScaleFactor() * 2.0f) / 2.0f); }
 const Colour LED_ON(0xff8fe04a);             /* (the keys' LEDs: a warm green) */
@@ -52,8 +66,8 @@ Fonts &Fonts::get()
 {
     if (fonts == nullptr) {
         fonts = new Fonts();
-        fonts->label = juce::Typeface::createSystemTypefaceFor(BinaryData::PoppinsMedium_ttf, BinaryData::PoppinsMedium_ttfSize);
-        fonts->title = juce::Typeface::createSystemTypefaceFor(BinaryData::PoppinsBold_ttf, BinaryData::PoppinsBold_ttfSize);
+        fonts->label = juce::Typeface::createSystemTypefaceFor(BinaryData::JostSemiBold_ttf, BinaryData::JostSemiBold_ttfSize);
+        fonts->title = fonts->label;
         fonts->ui = juce::Typeface::createSystemTypefaceFor(BinaryData::BarlowCondensedSemiBold_ttf, BinaryData::BarlowCondensedSemiBold_ttfSize);
         fonts->mono = juce::Typeface::createSystemTypefaceFor(BinaryData::AnonymousProBold_ttf, BinaryData::AnonymousProBold_ttfSize);
     }
@@ -127,27 +141,21 @@ Knob::Knob(Shell &s, std::function<int()> t, juce::String l, float d)
 
 void Knob::paint(juce::Graphics &g)
 {
-    float sc = physScale(g);
-    auto img = dr_art::capKnob(diameter, seed, sc, wear, big);
-    float size = diameter + 34.0f;
-    float ox = ((float)getWidth() - size) * 0.5f, oy = ((float)getHeight() - size) * 0.5f;
-    g.drawImage(img, juce::Rectangle<float>(ox, oy, size, size));
+    /* the knob: a photograph of a kind for every way it can stand (its nine flutes repeat after 40 degrees: ten
+       pictures turn it), its two white dots painted where it points - on the rim of its top, and on its foot */
+    const float R = diameter * 0.5f, cx = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f;
     const bool dead = index() < 0;
-    /* the line: white, on the skirt from the cap's edge to the rim (a little worn); a dot on the cap's edge */
-    float c = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f, R = diameter * 0.5f, Rc = R * (big ? 0.6f : 0.64f);
-    float a = (-0.75f + 1.5f * norm()) * PI;
-    float sx = std::sin(a), syy = -std::cos(a);
+    const float deg = -135.0f + 270.0f * (dead ? 0.5f : norm());
+    dr_art::knobBody(g, { cx, cy }, R, deg, big, seed, wear);
     if (dead) return;
-    /* the pointer as on the original: a small white dot on the skirt's top, just outside the cap (paint, a little
-       worn, sunk into the flute's top) */
-    const float pr = Rc + (R - Rc) * 0.32f, dot = juce::jmax(1.8f, R * (big ? 0.07f : 0.095f));
-    const float px = c + sx * pr, py = cy + syy * pr;
-    g.setColour(Colour(0x90000000));
-    g.fillEllipse(px - dot + 0.4f, py - dot + 0.7f, dot * 2.0f, dot * 2.0f);
-    g.setColour(Colour(0xfff3f1ea).withAlpha(0.95f - 0.3f * wear));
-    g.fillEllipse(px - dot, py - dot, dot * 2.0f, dot * 2.0f);
-    g.setColour(Colour(0x55ffffff));
-    g.fillEllipse(px - dot * 0.55f, py - dot * 0.7f, dot * 0.7f, dot * 0.55f);
+    const float a = deg * PI / 180.0f, sx = std::sin(a), sy = -std::cos(a);
+    const float lift = R * (big ? 0.259f : 0.295f);           /* (its top stands nearer to the eye) */
+    auto dot = [&](float x, float y, float r, float al) {
+        g.setColour(Colour(0xff000000).withAlpha(0.55f * al)); g.fillEllipse(x - r - 0.3f, y - r - 0.1f, r * 2.0f + 0.9f, r * 2.0f + 0.9f);
+        g.setColour(Colour(0xfff4f1e8).withAlpha(al)); g.fillEllipse(x - r, y - r, r * 2.0f, r * 2.0f);
+    };
+    dot(cx + sx * R * 0.685f, cy + sy * R * 0.685f - lift, juce::jmax(2.4f, R * (big ? 0.068f : 0.092f)), 0.97f - 0.12f * wear);
+    if (sy > -0.05f) dot(cx + sx * R * 0.962f, cy + sy * R * 0.962f - R * 0.018f, juce::jmax(1.2f, R * 0.03f), 0.8f);
 }
 void Knob::mouseDown(const juce::MouseEvent &e)
 {
@@ -179,16 +187,8 @@ void Button::paint(juce::Graphics &g)
     auto b = getLocalBounds().toFloat();
     float l = lit ? lit() : 0.0f;
     shown = l; shownLatch = latched && latched();
-    if (ledAt.x != 0.0f || ledAt.y != 0.0f) dr_art::led(g, b.getCentre() + ledAt, 4.6f, red ? Colour(0xffff3a24) : LED_ON, l);
-    dr_art::roundKey(g, b.getCentre(), R, down || shownLatch, seed, grey, wear);
-    if (shownLatch) {   /* (held down: sunk deeper, in the shade of its collar) */
-        juce::ColourGradient sh(Colour(0x70000000), b.getCentreX(), b.getCentreY() - R, Colour(0x30000000), b.getCentreX(), b.getCentreY() + R, false);
-        g.setGradientFill(sh); g.fillEllipse(b.getCentreX() - R + 1.0f, b.getCentreY() - R + 1.7f, R * 2 - 2, R * 2 - 2);
-    }
-    if (red) {
-        /* (STORE: a red cap) */
-        g.setColour(Colour(0x90a3140c)); g.fillEllipse(b.getCentreX() - R + 1.5f, b.getCentreY() - R + 1.5f + (down ? 0.7f : 0.0f), R * 2 - 3, R * 2 - 3);
-    }
+    if (ledAt.x != 0.0f || ledAt.y != 0.0f) dr_art::lamp(g, b.getCentre() + ledAt, l);
+    dr_art::keyCap(g, b.getCentre(), R, down || shownLatch, red ? 2 : grey ? 1 : 0, seed, wear);
 }
 bool Button::refresh()
 {
@@ -213,16 +213,16 @@ void Button::mouseUp(const juce::MouseEvent &) { down = false; repaint(); }
 void LedList::paint(juce::Graphics &g)
 {
     int sel = (int)std::lround(value());
-    auto f = Fonts::get().print(21.0f);                 /* (readable at a glance, as the rest of the print) */
+    auto f = Fonts::get().print(23.0f);                 /* (readable at a glance, as the rest of the print) */
     g.setFont(f);
     for (int i = 0; i < names.size(); i++) {
         int v = map ? map((float)i) : i;
         bool on = v == sel;
         juce::Point<float> c = across ? juce::Point<float>(step * 0.5f + step * (float)i, 12.0f) : juce::Point<float>(12.0f, step * 0.5f + step * (float)i);
-        dr_art::led(g, c, 4.6f, LED_ON, on ? 1.0f : 0.0f);
-        g.setColour(ink.withAlpha(on ? 1.0f : 0.85f));
-        if (across) g.drawText(names[i], juce::Rectangle<float>(c.x - step * 0.5f, 22.0f, step, 24.0f), juce::Justification::centredTop, false);
-        else g.drawText(names[i], juce::Rectangle<float>(26.0f, c.y - 12.0f, (float)getWidth() - 26.0f, 24.0f), juce::Justification::centredLeft, false);
+        dr_art::lamp(g, c, on ? 1.0f : 0.0f);
+        g.setColour(ink.withAlpha(on ? 1.0f : 0.92f));
+        if (across) g.drawText(names[i].toUpperCase(), juce::Rectangle<float>(c.x - step * 0.5f, 22.0f, step, 24.0f), juce::Justification::centredTop, false);
+        else g.drawText(names[i].toUpperCase(), juce::Rectangle<float>(26.0f, c.y - 12.0f, (float)getWidth() - 26.0f, 24.0f), juce::Justification::centredLeft, false);
     }
 }
 void LedList::mouseDown(const juce::MouseEvent &e)
@@ -234,10 +234,16 @@ void LedList::mouseDown(const juce::MouseEvent &e)
 }
 
 /* ------------------------------------------------------------------------------------ ribbon --- */
-void Ribbon::paint(juce::Graphics &g) { dr_art::ribbon(g, getLocalBounds().toFloat().reduced(8.0f, 10.0f), norm(), touching || norm() > 0.002f); }
+/* (the strap and its holders lie on the panel, in its picture: here only where a finger presses it) */
+void Ribbon::paint(juce::Graphics &g)
+{
+    if (!touching && norm() <= 0.002f) return;
+    const auto r = getLocalBounds().toFloat().reduced(dr_art::RIBBON_END, 0.0f);
+    dr_art::ribbonPress(g, { r.getX() + r.getWidth() * norm(), r.getCentreY() }, dr_art::RIBBON_HALF, touching ? 1.0f : 0.75f);
+}
 void Ribbon::at(const juce::MouseEvent &e)
 {
-    auto r = getLocalBounds().toFloat().reduced(48.0f, 0.0f);
+    auto r = getLocalBounds().toFloat().reduced(dr_art::RIBBON_END, 0.0f);
     setNorm(((float)e.x - r.getX()) / r.getWidth());
 }
 void Ribbon::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; touching = true; begin(); at(e); }
@@ -258,26 +264,57 @@ struct Dots {
     uint8_t d[Lcd::DH][Lcd::DW] = {};
     void set(int x, int y, bool on = true) { if (x >= 0 && y >= 0 && x < Lcd::DW && y < Lcd::DH) d[y][x] = on ? 1 : 0; }
     void fill(int x, int y, int w, int h, bool on = true) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) set(x + i, y + j, on); }
-    void hline(int x0, int x1, int y) { for (int x = x0; x <= x1; x++) set(x, y); }
-    /* text in the 5 x 7 font (k: its size, 1 or 2); inv: dark dots on a lit bar */
-    int text(int x, int y, const juce::String &s, int k = 1, bool inv = false)
+    void frame(int x, int y, int w, int h) { fill(x, y, w, 1); fill(x, y + h - 1, w, 1); fill(x, y, 1, h); fill(x + w - 1, y, 1, h); }
+    static const Small &small(juce::juce_wchar ch)
     {
+        for (auto &q : F47) if ((juce::juce_wchar)q.c == ch) return q;
+        return F47[26 + 10];                          /* (a letter it has not: a dash) */
+    }
+    static int width(const juce::String &s) { int w = 0; for (int i = 0; i < s.length(); i++) w += small(s[i]).w + 1; return juce::jmax(0, w - 1); }
+    /* the narrow capitals; on: lit dots, or cut out of a bar; room: letters that do not fit whole are left out */
+    int text(int x, int y, const juce::String &s, bool on = true, int room = 1000)
+    {
+        const int x0 = x;
         for (int i = 0; i < s.length(); i++) {
-            juce::juce_wchar ch = s[i];
-            if (ch < 32 || ch > 126) ch = '?';
-            const uint8_t *bits = F57[ch - 32];
-            for (int cx = 0; cx < 5; cx++)
-                for (int cy = 0; cy < 8; cy++) {
-                    bool on = (bits[cx] >> cy) & 1;
-                    if (cy == 7 && !on) continue;
-                    for (int a = 0; a < k; a++) for (int b = 0; b < k; b++) set(x + cx * k + a, y + cy * k + b, inv ? !on : on);
-                }
-            if (inv) for (int b = 0; b < 8 * k; b++) for (int a = 0; a < k; a++) set(x + 5 * k + a, y + b, true);
-            x += 6 * k;
+            auto &q = small(s[i]);
+            if (x + q.w - x0 > room) break;
+            for (int r = 0; r < 7; r++) for (int c = 0; c < q.w; c++) if ((q.r[r] >> (4 - c)) & 1) set(x + c, y + r, on);
+            x += q.w + 1;
         }
         return x;
     }
+    /* a name for a narrow column: too wide, its later vowels go first (ALWAYS: ALWYS) */
+    static juce::String fit(juce::String s, int room)
+    {
+        for (int i = s.length() - 1; i > 0 && width(s) > room; i--)
+            if (juce::String("AEIOU").containsChar(s[i])) s = s.substring(0, i) + s.substring(i + 1);
+        return s;
+    }
+    void centred(int x, int w, int y, const juce::String &s, bool on = true) { text(x + (w - width(s)) / 2, y, s, on); }
+    /* the tall ones, seven dots apart */
+    void tall(int x, int y, const juce::String &s, int most)
+    {
+        for (int i = 0; i < juce::jmin(most, s.length()); i++, x += 7)
+            for (auto &q : F612) if ((juce::juce_wchar)q.c == s[i]) {
+                for (int r = 0; r < 13; r++) for (int c = 0; c < 6; c++) if ((q.r[r] >> (5 - c)) & 1) set(x + c, y + r);
+                break;
+            }
+    }
+    /* the head: a dark bar, its titles cut out of it, a clear line between two columns */
+    void head(const std::vector<std::pair<int, juce::String>> &cols)
+    {
+        fill(0, 0, Lcd::DW, 9);
+        for (size_t i = 0; i < cols.size(); i++) {
+            const int x0 = cols[i].first, x1 = i + 1 < cols.size() ? cols[i + 1].first : Lcd::DW;
+            if (x0 > 0) fill(x0 - 1, 1, 1, 7, false);
+            centred(x0, x1 - x0, 1, cols[i].second, false);
+        }
+    }
 };
+/* the pages as tabs along the display's foot */
+struct FootTab { const char *name; Page first, last; };
+const FootTab FOOT[5] = { { "PROG", PG_GLOBAL, PG_GLOBAL }, { "MATRIX", PG_MSRC, PG_MAMT }, { "ARP", PG_ARP, PG_ARP }, { "LFO", PG_LFO1, PG_SH }, { "FX", PG_DIST, PG_REVERB } };
+constexpr int FOOTW = 42, FOOTY = 53;
 juce::String squeeze(juce::String s, int n)
 {
     s = s.replace(" s", "s").replace(" ms", "ms").replace(" Hz", "Hz").replace(" cent", "c").replace(" %", "%").replace(" BPM", "").replace(" Oct", "oc");
@@ -290,7 +327,7 @@ bool Lcd::refresh()
     auto &sh = shell;
     auto &P = sh.proc;
     juce::uint32 now = juce::Time::getMillisecondCounter();
-    juce::String k = juce::String((int)sh.page) + "|" + juce::String(P.currentPatch()) + "|" + (P.edited() ? "*" : "") + (P.comparing ? "C" : "")
+    juce::String k = juce::String((int)sh.page) + "|" + juce::String(P.voices.load()) + "|" + juce::String(P.currentPatch()) + "|" + (P.edited() ? "*" : "") + (P.comparing ? "C" : "")
                    + "|" + juce::String(P.uiLcd.load());
     for (int i = 0; i < 8; i++) { int p = sh.softParam(i); k << "|" << (p >= 0 ? juce::String(P.value(p), 3) : "-"); }
     if (sh.message.isNotEmpty() && now - sh.messageAt < 2000) k << "|m" << sh.message << sh.message2;
@@ -301,191 +338,215 @@ bool Lcd::refresh()
     return true;
 }
 
+juce::Rectangle<float> Lcd::active() const
+{
+    /* (the dots keep a clear margin on the glass, as a real one's do) */
+    const float w = (float)getWidth(), h = (float)getHeight(), p = juce::jmin(w / ((float)DW + 10.0f), h / ((float)DH + 7.0f));
+    return juce::Rectangle<float>((float)DW * p, (float)DH * p).withCentre({ w * 0.5f, h * 0.5f });
+}
+
 void Lcd::paint(juce::Graphics &g)
 {
     auto &sh = shell;
     auto &P = sh.proc;
-    juce::uint32 now = juce::Time::getMillisecondCounter();
+    const juce::uint32 now = juce::Time::getMillisecondCounter();
     Dots D;
     const int prog = P.currentPatch();
-    /* the head: the page's tab, the program's number, its state */
-    D.fill(0, 0, DW, 10);
-    D.text(3, 1, sh.page == PG_GLOBAL ? juce::String("PROGRAM") : sh.pageTitle().toUpperCase(), 1, true);
-    juce::String st = P.comparing ? "COMPARE" : P.edited() ? "EDITED" : (P.arpStep.load() >= 0 ? "ARP" : "");
-    juce::String num = sh.programNumber(prog);
-    int nx = DW - 3 - 6 * num.length();
-    D.text(nx, 1, num, 1, true);
-    if (st.isNotEmpty()) D.text(nx - 10 - 6 * st.length(), 1, st, 1, true);
-    if (sh.page == PG_GLOBAL) {
-        /* the program: its name large, its kind under it */
-        juce::String name = P.getProgramName(prog).toUpperCase();
-        D.text(3, 14, "\"" + name.substring(0, 24) + "\"", 2);
-        juce::String cat = prog < DR_NPRESETS ? juce::String(DR_PRESETS[prog].category) : juce::String("USER");
-        D.text(3, 34, cat + "   " + juce::String(P.voices.load()) + " VOICES PLAYING", 1);
-    } else if (sh.page == PG_MSRC || sh.page == PG_MDST || sh.page == PG_MAMT) {
+    const bool matrix = sh.page == PG_MSRC || sh.page == PG_MDST || sh.page == PG_MAMT;
+    const bool say = sh.message.isNotEmpty() && now - sh.messageAt < 2000;
+    const bool turned = !say && sh.lastTouched >= 0 && now - sh.touchedAt < 2600;
+    int cy = 30;                                      /* the columns' first line */
+    if (matrix && !turned && !say) {
         /* the matrix: all eight slots, the line the knobs set lit */
-        const char *rows[3] = { "SRC", "DST", "AMT" };
-        int on = sh.page - PG_MSRC;
+        const int on = sh.page - PG_MSRC;
+        D.head({ { 0, juce::String("MATRIX ") + (on == 0 ? "SOURCE" : on == 1 ? "DESTINATION" : "AMOUNT") } });
         for (int r = 0; r < 3; r++) {
-            int y = 13 + r * 10;
-            if (r == on) D.fill(0, y - 1, DW, 10);
+            const int y = 10 + r * 9;
+            if (r == on) D.fill(0, y, DW, 9);
             for (int s = 0; s < DR_NSLOT; s++) {
-                int p = P_M1_SRC + 3 * s + r;
-                D.text(2 + s * 40, y, squeeze(drValueText(p, P.value(p)), 6).toUpperCase(), 1, r == on);
+                const int p = P_M1_SRC + 3 * s + r;
+                D.text(1 + s * 30, y + 1, Dots::fit(squeeze(drValueText(p, P.value(p)), 6).toUpperCase(), 27), r != on, 27);
             }
         }
+        cy = 41;
     } else {
-        D.text(3, 14, sh.pageTitle().toUpperCase(), 2);
-        D.text(3, 34, "SOFT KNOBS 1-8", 1);
+        /* the big line: a message, what was just turned, or the program */
+        if (say) {
+            D.head({ { 0, "MESSAGE" } });
+            D.tall(4, 11, (sh.message + " " + sh.message2).toUpperCase(), 33);
+        } else if (turned) {
+            const int p = sh.lastTouched;
+            D.head({ { 0, "PARAMETER" }, { 168, "VALUE" } });
+            D.tall(4, 11, juce::String(dr_param_info(p)->display).toUpperCase(), 23);
+            const auto v = drValueText(p, P.value(p)).toUpperCase();
+            const int n = juce::jmin(9, v.length());
+            D.tall(DW - 5 - 7 * n, 11, v, n);
+        } else if (sh.page == PG_GLOBAL) {
+            D.head({ { 0, "PROG" }, { 35, "NAME" }, { 194, "STATUS" } });
+            D.tall(4, 11, sh.programNumber(prog), 4);
+            D.tall(39, 11, "\"" + P.getProgramName(prog).toUpperCase().substring(0, 20) + "\"", 22);
+            const int vn = P.voices.load();
+            D.text(197, 10, P.comparing ? "COMPARE" : P.edited() ? "EDITED" : P.arpStep.load() >= 0 ? "ARP" : "STORED", true, 40);
+            D.text(197, 18, juce::String(vn) + (vn == 1 ? " VOICE" : " VOICES"), true, 40);
+        } else {
+            D.head({ { 0, "PAGE" }, { 194, "PROG" } });
+            D.tall(4, 11, sh.pageTitle().toUpperCase(), 26);
+            D.tall(203, 11, sh.programNumber(prog), 4);
+        }
+        /* (its frame: a double line under it, one at its sides) */
+        D.fill(0, 9, 1, 17); D.fill(DW - 1, 9, 1, 17); D.fill(0, 26, DW, 2);
+        cy = 30;
     }
-    D.hline(0, DW - 1, 44);
-    /* the eight columns: the soft knobs' names and values, a bar */
+    /* the eight columns, each over its knob: the name, the value, a bar */
     for (int i = 0; i < 8; i++) {
-        int x = i * 40, p = sh.softParam(i);
-        if (i > 0) for (int y = 47; y < 82; y += 2) D.set(x - 1, y);
-        if (p < 0) { D.text(x + 14, 52, "-"); continue; }
-        D.text(x + 2, 48, sh.softName(i).substring(0, 6).toUpperCase());
-        D.text(x + 2, 59, squeeze(drValueText(p, P.value(p)), 6).toUpperCase());
-        float m = dr_param_max(p), f = m > 0 ? P.value(p) / m : 0.0f;
-        D.fill(x + 2, 71, 35, 1); D.fill(x + 2, 76, 35, 1); D.fill(x + 2, 71, 1, 6); D.fill(x + 36, 71, 1, 6);
-        D.fill(x + 3, 73, (int)std::lround(f * 33.0f), 2);
+        const int x = i * 30, p = sh.softParam(i);
+        const bool full = cy < 40;                    /* (on the matrix the values stand above already) */
+        if (p < 0) { D.text(x + 13, cy, "-"); continue; }
+        D.text(x + 1, cy, Dots::fit(sh.softName(i).toUpperCase(), 27), true, 27);
+        if (!full) continue;
+        D.text(x + 1, cy + 8, Dots::fit(squeeze(drValueText(p, P.value(p)), 6).toUpperCase(), 27), true, 27);
+        const float m = dr_param_max(p), f = m > 0 ? P.value(p) / m : 0.0f;
+        D.frame(x + 1, 46, 27, 4);
+        D.fill(x + 2, 47, (int)std::lround(f * 25.0f), 2);
     }
-    /* the bottom line: a knob just turned, a message */
-    if (sh.message.isNotEmpty() && now - sh.messageAt < 2000) {
-        D.fill(0, 84, DW, 12);
-        D.text(3, 86, (sh.message + "  " + sh.message2).toUpperCase().substring(0, 52), 1, true);
-    } else if (sh.lastTouched >= 0 && now - sh.touchedAt < 2600) {
-        int p = sh.lastTouched;
-        D.fill(0, 84, DW, 12);
-        juce::String v = drValueText(p, P.value(p)).toUpperCase();
-        D.text(3, 86, juce::String(dr_param_info(p)->display).toUpperCase().substring(0, 30), 1, true);
-        D.text(DW - 4 - 6 * v.length(), 86, v, 1, true);
-    } else {
-        D.text(3, 86, sh.page == PG_MSRC || sh.page == PG_MDST || sh.page == PG_MAMT
-                          ? "CLICK A SLOT: SRC/DST LIST, AMT DRAG"
-                          : "VALUE: TURN A KNOB      PROGRAMS: CLICK HERE", 1);
+    /* the foot: the pages as tabs, the open one dark */
+    D.fill(0, 51, DW, 1);
+    for (int i = 0; i < 5; i++) {
+        const bool here = sh.page >= FOOT[i].first && sh.page <= FOOT[i].last;
+        const int x = i * FOOTW, w = FOOTW - 3;
+        if (here) { D.fill(x, 51, w, 11); D.fill(x + 1, 62, w - 2, 1); D.fill(x + 2, 63, w - 4, 1); }
+        D.centred(x, w, FOOTY + 1, FOOT[i].name, !here);
     }
-    /* the glass: lit from behind, the dots in it */
-    auto r = getLocalBounds().toFloat();
+    D.text(DW - 2 - Dots::width("LIST"), FOOTY + 1, "LIST");
+
+    /* ---- the glass: lit from behind, evenly, the dots in it */
+    const auto r = getLocalBounds().toFloat();
+    const auto a = active();
     const bool blue = P.uiLcd.load() == 1;
-    const Colour bg0 = blue ? Colour(0xff2c35c4) : Colour(0xffc4d32a), bg1 = blue ? Colour(0xff1b2192) : Colour(0xff9eae12);
-    const Colour on = blue ? Colour(0xfff4f6ff) : Colour(0xff1c2410), off = blue ? Colour(0x1effffff) : Colour(0x14102000);
-    juce::ColourGradient back(bg0, r.getCentreX(), r.getCentreY() - r.getHeight() * 0.2f, bg1, r.getX(), r.getBottom(), true);
+    const Colour bg0 = blue ? Colour(0xff3a31b4) : Colour(0xffd9df10), bg1 = blue ? Colour(0xff271f8a) : Colour(0xffbfc80a);
+    const Colour on = blue ? Colour(0xffeef0ff) : Colour(0xff303a08);
+    const float strong = blue ? 0.97f : 0.88f, faint = blue ? 0.045f : 0.035f;     /* (a dot that is off still shows, hardly) */
+    juce::ColourGradient back(bg0, r.getCentreX(), r.getCentreY(), bg1, r.getX() - r.getWidth() * 0.12f, r.getY(), true);
     g.setGradientFill(back); g.fillRect(r);
-    /* the dots drawn on the screen's own pixels: every dot's edges on whole pixels, so no dot is thinner than its
-       neighbour (at a scale between two pixel sizes the dots otherwise beat into stripes, a moire) */
-    const float ps = juce::jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
-    const int iw = juce::jmax(DW, (int)std::lround(r.getWidth() * ps)), ih = juce::jmax(DH, (int)std::lround(r.getHeight() * ps));
-    juce::Image dots(juce::Image::ARGB, iw, ih, true);
+    /* the dots on the screen's own pixels. From about three pixels a dot: whole pixels with the gap between them, so no
+       dot is thinner than its neighbour; smaller: every pixel the share of lit dots under it, so no stroke gets lost */
+    const float ps = juce::jmax(0.1f, g.getInternalContext().getPhysicalPixelScaleFactor());     /* (below 1 too: a small window has its own pixels) */
+    const int iw = juce::jmax(16, (int)std::lround(a.getWidth() * ps)), ih = juce::jmax(8, (int)std::lround(a.getHeight() * ps));
+    juce::Image dots(juce::Image::ARGB, iw, ih, true, juce::SoftwareImageType());
     {
         const float cw = (float)iw / (float)DW, chh = (float)ih / (float)DH;
-        const int gx = cw >= 3.0f ? juce::jmax(1, (int)std::lround(cw * 0.16f)) : 0;
-        const int gy = chh >= 3.0f ? juce::jmax(1, (int)std::lround(chh * 0.16f)) : 0;
         juce::Image::BitmapData bd(dots, juce::Image::BitmapData::writeOnly);
-        const juce::PixelARGB pOn = (on.withAlpha(blue ? 0.96f : 0.86f)).getPixelARGB(), pOff = off.getPixelARGB();
-        for (int y = 0; y < DH; y++) {
-            const int y0 = (int)std::lround((float)y * chh), y1 = juce::jmax(y0 + 1, (int)std::lround((float)(y + 1) * chh) - gy);
-            for (int x = 0; x < DW; x++) {
-                const int x0 = (int)std::lround((float)x * cw), x1 = juce::jmax(x0 + 1, (int)std::lround((float)(x + 1) * cw) - gx);
-                const auto px = D.d[y][x] ? pOn : pOff;
-                for (int yy = y0; yy < y1 && yy < ih; yy++) {
-                    auto *row = (juce::PixelARGB *)bd.getLinePointer(yy);
-                    for (int xx = x0; xx < x1 && xx < iw; xx++) row[xx] = px;
+        const juce::PixelARGB pOn = on.withAlpha(strong).getPixelARGB(), pOff = on.withAlpha(faint).getPixelARGB();
+        const float off1 = std::abs(cw - std::round(cw));        /* (dots of uneven width would show as stripes) */
+        if (cw < 2.6f || (cw < 3.8f && off1 > 0.12f)) {
+            for (int yy = 0; yy < ih; yy++) {
+                auto *row = (juce::PixelARGB *)bd.getLinePointer(yy);
+                const float a0 = (float)yy / chh, a1 = (float)(yy + 1) / chh;
+                for (int xx = 0; xx < iw; xx++) {
+                    const float b0 = (float)xx / cw, b1 = (float)(xx + 1) / cw;
+                    float sum = 0.0f;
+                    for (int dy = (int)a0; dy < DH && (float)dy < a1; dy++)
+                        for (int dx = (int)b0; dx < DW && (float)dx < b1; dx++)
+                            if (D.d[dy][dx]) sum += (juce::jmin(a1, (float)dy + 1.0f) - juce::jmax(a0, (float)dy)) * (juce::jmin(b1, (float)dx + 1.0f) - juce::jmax(b0, (float)dx));
+                    const float f = std::pow(juce::jlimit(0.0f, 1.0f, sum * cw * chh), 0.85f);
+                    row[xx] = on.withAlpha(faint + (strong - faint) * f).getPixelARGB();
+                }
+            }
+        } else {
+            const int gx = juce::jmax(1, (int)std::lround(cw * 0.17f)), gy = juce::jmax(1, (int)std::lround(chh * 0.17f));
+            /* (the gap between two lit dots: the dark creeps in from both, it is never quite clear) */
+            const juce::PixelARGB pGap = on.withAlpha(strong * (cw < 4.0f ? 0.62f : 0.45f)).getPixelARGB();
+            for (int y = 0; y < DH; y++) {
+                const int y0 = (int)std::lround((float)y * chh), y1 = (int)std::lround((float)(y + 1) * chh);
+                for (int x = 0; x < DW; x++) {
+                    const int x0 = (int)std::lround((float)x * cw), x1 = (int)std::lround((float)(x + 1) * cw);
+                    const bool lit = D.d[y][x] != 0, right = lit && x + 1 < DW && D.d[y][x + 1], below = lit && y + 1 < DH && D.d[y + 1][x];
+                    for (int yy = y0; yy < y1 && yy < ih; yy++) {
+                        auto *row = (juce::PixelARGB *)bd.getLinePointer(yy);
+                        for (int xx = x0; xx < x1 && xx < iw; xx++) {
+                            const bool ex = xx >= x1 - gx, ey = yy >= y1 - gy;
+                            if (!ex && !ey) row[xx] = lit ? pOn : pOff;
+                            else if ((ex && !ey && right) || (ey && !ex && below) || (ex && ey && right && below)) row[xx] = pGap;
+                        }
+                    }
                 }
             }
         }
     }
-    g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);   /* (one dot pixel on one screen pixel) */
-    if (blue) {   /* (the blue's lit dots glow a little into the glass) */
-        const float o = r.getWidth() / (float)DW * 0.35f;
-        g.setOpacity(0.09f);
-        for (auto d : { juce::Point<float>(o, 0), { -o, 0 }, { 0, o }, { 0, -o } }) g.drawImage(dots, r + d, juce::RectanglePlacement::stretchToFit);
-        g.setOpacity(1.0f);
+    const float o = a.getWidth() / (float)DW;
+    if (blue) {   /* (the lit dots bloom into the glass) */
+        g.setOpacity(0.07f);
+        for (auto d : { juce::Point<float>(o * 0.8f, 0), { -o * 0.8f, 0 }, { 0, o * 0.8f }, { 0, -o * 0.8f }, { o * 0.6f, o * 0.6f }, { -o * 0.6f, o * 0.6f } }) g.drawImage(dots, a + d, juce::RectanglePlacement::stretchToFit);
+    } else {      /* (the dark ones stand a hair above the reflector: each throws a soft shadow on it) */
+        g.setOpacity(0.10f);
+        for (auto d : { juce::Point<float>(o * 0.45f, o * 0.55f), { o * 0.7f, o * 0.85f } }) g.drawImage(dots, a + d, juce::RectanglePlacement::stretchToFit);
     }
-    g.drawImage(dots, r, juce::RectanglePlacement::stretchToFit);
-    /* (the backlight a little uneven, brighter in the middle) */
-    juce::ColourGradient vign(Colour(0x00000000), r.getCentreX(), r.getCentreY(), Colour(0x30000000), r.getX(), r.getY(), true);
-    g.setGradientFill(vign); g.fillRect(r);
-    /* the glass over it (as on F1VE / PROBLEM 6): the room's window far out of focus, the softbox's wide soft band from
-       the top left, the top a touch brighter, its lip lit, its foot in the bezel's shadow; a little dust, mostly at the edges */
+    g.setOpacity(1.0f);
+    g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);   /* (one dot pixel on one screen pixel) */
+    g.drawImage(dots, a.withPosition(std::round(a.getX() * ps) / ps, std::round(a.getY() * ps) / ps), juce::RectanglePlacement::stretchToFit);
+    /* the glass over it: one wide, soft reflection from the lamp up on the left; the lip's shadow along the top and the
+       left; a few specks of dust near the ends */
     {
         juce::Graphics::ScopedSaveState gs(g);
-        g.reduceClipRegion(r.toNearestInt());
-        const float gw = r.getWidth(), gh = r.getHeight();
-        {
-            const float cx = r.getX() + gw * 0.78f, cy = r.getY() + gh * 0.05f;
-            juce::ColourGradient win(Colour(0xffe6efff).withAlpha(0.08f), cx, cy, Colour(0xffe6efff).withAlpha(0.0f), cx + gw * 0.28f, cy, true);
-            win.addColour(0.45, Colour(0xffe6efff).withAlpha(0.04f));
-            g.setGradientFill(win);
-            g.fillEllipse(juce::Rectangle<float>(gw * 0.56f, gh * 0.9f).withCentre({ cx, cy }));
-        }
-        {
-            juce::Graphics::ScopedSaveState s2(g);
-            g.addTransform(juce::AffineTransform::shear(-0.55f, 0.0f).translated(gh * 0.55f * 0.5f + r.getY() * 0.55f, 0.0f));
-            const float bx = r.getX() + gw * 0.28f, bw = gw * 0.32f;
-            juce::ColourGradient band(juce::Colours::white.withAlpha(0.0f), bx - bw * 0.5f, 0.0f, juce::Colours::white.withAlpha(0.0f), bx + bw * 0.5f, 0.0f, false);
-            band.addColour(0.30, juce::Colours::white.withAlpha(0.025f));
-            band.addColour(0.50, juce::Colours::white.withAlpha(0.065f));
-            band.addColour(0.70, juce::Colours::white.withAlpha(0.025f));
-            g.setGradientFill(band);
-            g.fillRect(juce::Rectangle<float>(bx - bw * 0.5f, r.getY(), bw, gh));
-        }
-        g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.06f), 0.0f, r.getY(), juce::Colours::transparentWhite, 0.0f, r.getY() + gh * 0.5f, false));
-        g.fillRect(r);
-        g.setColour(juce::Colours::white.withAlpha(0.14f));
-        g.drawHorizontalLine((int)r.getY() + 1, r.getX() + 2.0f, r.getRight() - 2.0f);
-        g.setGradientFill(juce::ColourGradient(juce::Colours::black.withAlpha(0.35f), 0.0f, r.getBottom(), juce::Colours::transparentBlack, 0.0f, r.getBottom() - 4.0f, false));
-        g.fillRect(r.withTop(r.getBottom() - 4.0f));
-        {   /* the studio's ceiling lamp, seen in the glass: a round shade far out of focus up on the left - a soft warm
-               core, a wide halo, and the faint ghost the glass's back face throws a little lower */
-            const float lx = r.getX() + gw * 0.20f, ly = r.getY() + gh * 0.16f, lr = gh * 0.30f;
-            juce::ColourGradient halo(Colour(0xfffff3df).withAlpha(0.22f), lx, ly, Colour(0xfffff3df).withAlpha(0.0f), lx + lr * 2.2f, ly, true);
-            halo.addColour(0.35, Colour(0xfffff3df).withAlpha(0.09f));
-            g.setGradientFill(halo);
-            g.fillEllipse(juce::Rectangle<float>(lr * 4.4f, lr * 3.4f).withCentre({ lx, ly }));
-            juce::ColourGradient core(Colour(0xffffffff).withAlpha(0.62f), lx, ly, Colour(0xfffffaf0).withAlpha(0.0f), lx + lr, ly, true);
-            core.addColour(0.30, Colour(0xfffffaf0).withAlpha(0.42f));
-            core.addColour(0.65, Colour(0xfffffaf0).withAlpha(0.14f));
-            g.setGradientFill(core);
-            g.fillEllipse(juce::Rectangle<float>(lr * 2.0f, lr * 1.55f).withCentre({ lx, ly }));
-            juce::ColourGradient ghost(Colour(0xfffff3df).withAlpha(0.10f), lx + lr * 0.25f, ly + lr * 0.5f, Colour(0x00fff3df), lx + lr * 0.25f + lr * 0.8f, ly + lr * 0.5f, true);
-            g.setGradientFill(ghost);
-            g.fillEllipse(juce::Rectangle<float>(lr * 1.6f, lr * 1.2f).withCentre({ lx + lr * 0.25f, ly + lr * 0.5f }));
-        }
+        g.reduceClipRegion(getLocalBounds());
+        juce::ColourGradient sheen(juce::Colours::white.withAlpha(blue ? 0.09f : 0.13f), r.getWidth() * 0.06f, r.getHeight() * -0.35f,
+                                   juce::Colours::white.withAlpha(0.0f), r.getWidth() * 0.42f, r.getHeight() * 0.9f, true);
+        g.setGradientFill(sheen); g.fillRect(r);
+        juce::ColourGradient lip(Colour(0x55000000), 0.0f, 0.0f, Colour(0x00000000), 0.0f, r.getHeight() * 0.07f, false);
+        g.setGradientFill(lip); g.fillRect(r);
+        juce::ColourGradient side(Colour(0x40000000), 0.0f, 0.0f, Colour(0x00000000), r.getHeight() * 0.05f, 0.0f, false);
+        g.setGradientFill(side); g.fillRect(r);
         juce::Random rnd(4711);
-        const float gk = juce::jmax(1.0f, gw / 320.0f);
-        for (int i = 0; i < 110; i++) {
-            const float x = r.getX() + rnd.nextFloat() * gw, y = r.getY() + rnd.nextFloat() * gh;
-            const float edge = juce::jmin(juce::jmin(x - r.getX(), r.getRight() - x), juce::jmin(y - r.getY(), r.getBottom() - y));
-            if (edge > 18.0f * gk && rnd.nextFloat() < 0.45f) continue;
-            /* (dust near the lamp's reflection catches its light) */
-            const float lit = juce::jmax(0.0f, 1.0f - juce::Point<float>(x, y).getDistanceFrom({ r.getX() + gw * 0.20f, r.getY() + gh * 0.16f }) / (gh * 0.8f));
-            const float s = (rnd.nextFloat() < 0.9f ? 0.6f + rnd.nextFloat() * 0.6f : 1.3f + rnd.nextFloat() * 0.8f) * juce::jmin(gk, 1.6f);
-            g.setColour(juce::Colours::white.withAlpha(0.16f + rnd.nextFloat() * 0.18f + 0.3f * lit));
-            g.fillEllipse(x, y, s, s * (0.7f + rnd.nextFloat() * 0.5f));
+        for (int i = 0; i < 12; i++) {
+            const float x = (rnd.nextBool() ? rnd.nextFloat() * 0.12f : 1.0f - rnd.nextFloat() * 0.12f) * r.getWidth(), y = rnd.nextFloat() * r.getHeight();
+            const float s = 0.6f + rnd.nextFloat() * 0.8f;
+            g.setColour(juce::Colours::white.withAlpha(0.10f + 0.14f * rnd.nextFloat()));
+            g.fillEllipse(x, y, s, s * 0.8f);
         }
     }
+}
+
+int Lcd::nameWidth(const juce::String &s) { return Dots::width(s.toUpperCase()); }
+/* a place on the glass, as a dot */
+juce::Point<float> Lcd::dotAt(juce::Point<int> p) const
+{
+    const auto a = active();
+    return { ((float)p.x - a.getX()) * (float)DW / a.getWidth(), ((float)p.y - a.getY()) * (float)DH / a.getHeight() };
+}
+/* a tab at the foot (-1: none) */
+int Lcd::tabAt(juce::Point<int> p) const
+{
+    const auto d = dotAt(p);
+    if (d.y < 51.0f || d.x < 0.0f || d.x >= (float)(5 * FOOTW)) return -1;
+    return juce::jlimit(0, 4, (int)(d.x / (float)FOOTW));
 }
 
 int Lcd::cellAt(juce::Point<int> p, int &row) const
 {
     auto &sh = shell;
     if (sh.page != PG_MSRC && sh.page != PG_MDST && sh.page != PG_MAMT) return -1;
-    const float x = (float)p.x * DW / (float)juce::jmax(1, getWidth()), y = (float)p.y * DH / (float)juce::jmax(1, getHeight());
-    if (y < 11.0f || y >= 43.0f) return -1;
-    row = juce::jlimit(0, 2, (int)((y - 12.0f) / 10.0f));
-    return juce::jlimit(0, DR_NSLOT - 1, (int)(x / 40.0f));
+    const auto d = dotAt(p);
+    if (d.y < 10.0f || d.y >= 37.0f) return -1;
+    row = juce::jlimit(0, 2, (int)((d.y - 10.0f) / 9.0f));
+    return juce::jlimit(0, DR_NSLOT - 1, (int)(d.x / 30.0f));
 }
 void Lcd::mouseDown(const juce::MouseEvent &e)
 {
     amtParam = -1;
     dragged = false;
     if (e.mods.isPopupMenu()) return;
+    if (const int tab = tabAt(e.getPosition()); tab >= 0) {       /* (a tab: its page; the open one stays) */
+        if (!(shell.page >= FOOT[tab].first && shell.page <= FOOT[tab].last)) shell.openPage(FOOT[tab].first);
+        shell.lastTouched = -1;
+        repaint();
+        return;
+    }
     int row = 0, slot = cellAt(e.getPosition(), row);
     if (slot < 0) {
         /* (on the matrix pages only the head line opens the programs: the rest of the glass is the matrix) */
         if (shell.page == PG_MSRC || shell.page == PG_MDST || shell.page == PG_MAMT) {
-            if ((float)e.getPosition().y * DH / (float)juce::jmax(1, getHeight()) < 11.0f) shell.choosePatch(this);
+            const auto d = dotAt(e.getPosition());
+            if (d.y < 10.0f || d.y >= 51.0f) shell.choosePatch(this);
             return;
         }
         shell.choosePatch(this);
@@ -630,22 +691,22 @@ Shell::~Shell() { stopTimer(); }
 namespace {
 struct Soft { int p; const char *n; };
 const Soft PAGES[NPAGE][8] = {
-    /* GLOBAL */ { { P_VOICES, "Voices" }, { P_BEND, "Bend" }, { P_UNI_VOICES, "UniVcs" }, { P_PORTA_MODE, "PortaM" },
-                   { P_NOISE_COLOR, "Noise" }, { P_ENV1_DEST, "E1Dest" }, { P_MPE, "MPE" }, { P_MPE_RANGE, "MPE Rg" } },
+    /* GLOBAL */ { { P_VOICES, "Voice" }, { P_BEND, "Bend" }, { P_UNI_VOICES, "Uni" }, { P_PORTA_MODE, "Porta" },
+                   { P_NOISE_COLOR, "Noise" }, { P_ENV1_DEST, "E1 to" }, { P_MPE, "MPE" }, { P_MPE_RANGE, "M Rng" } },
     /* MSRC */ { { P_M1_SRC, "1" }, { P_M2_SRC, "2" }, { P_M3_SRC, "3" }, { P_M4_SRC, "4" }, { P_M5_SRC, "5" }, { P_M6_SRC, "6" }, { P_M7_SRC, "7" }, { P_M8_SRC, "8" } },
     /* MDST */ { { P_M1_DST, "1" }, { P_M2_DST, "2" }, { P_M3_DST, "3" }, { P_M4_DST, "4" }, { P_M5_DST, "5" }, { P_M6_DST, "6" }, { P_M7_DST, "7" }, { P_M8_DST, "8" } },
     /* MAMT */ { { P_M1_AMT, "1" }, { P_M2_AMT, "2" }, { P_M3_AMT, "3" }, { P_M4_AMT, "4" }, { P_M5_AMT, "5" }, { P_M6_AMT, "6" }, { P_M7_AMT, "7" }, { P_M8_AMT, "8" } },
     /* ARP */ { { P_ARP_MODE, "Mode" }, { P_ARP_RANGE, "Range" }, { P_ARP_PATTERN, "Patt" }, { P_ARP_DIV, "Div" }, { P_ARP_GATE, "Gate" },
                 { P_ARP_TEMPO, "Tempo" }, { P_ARP_SYNC, "Host" }, { P_ARP_HOLD, "Hold" } },
-    /* LFO 1..3 */ { { P_L1_SHAPE, "Shape" }, { P_L1_RATE, "Rate" }, { P_L1_SYNC, "Sync" }, { P_L1_MODE, "Trig" }, { P_L1_AMT, "Amount" }, { P_L1_DST, "Target" }, { P_L1_DELAY, "Delay" }, { -1, "" } },
-    { { P_L2_SHAPE, "Shape" }, { P_L2_RATE, "Rate" }, { P_L2_SYNC, "Sync" }, { P_L2_MODE, "Trig" }, { P_L2_AMT, "Amount" }, { P_L2_DST, "Target" }, { P_O1_PWM, "PWM 1" }, { P_O2_PWM, "PWM 2" } },
-    { { P_L3_SHAPE, "Shape" }, { P_L3_RATE, "Rate" }, { P_L3_SYNC, "Sync" }, { P_L3_MODE, "Trig" }, { P_L3_AMT, "Amount" }, { P_L3_DST, "Target" }, { -1, "" }, { -1, "" } },
-    /* S&H */ { { P_SH_RATE, "Rate" }, { P_SH_SYNC, "Sync" }, { P_SH_SMOOTH, "Smooth" }, { P_SH_AMT, "Amount" }, { P_SH_DST, "Target" }, { -1, "" }, { -1, "" }, { -1, "" } },
+    /* LFO 1..3 */ { { P_L1_SHAPE, "Shape" }, { P_L1_RATE, "Rate" }, { P_L1_SYNC, "Sync" }, { P_L1_MODE, "Trig" }, { P_L1_AMT, "Amt" }, { P_L1_DST, "Dest" }, { P_L1_DELAY, "Delay" }, { -1, "" } },
+    { { P_L2_SHAPE, "Shape" }, { P_L2_RATE, "Rate" }, { P_L2_SYNC, "Sync" }, { P_L2_MODE, "Trig" }, { P_L2_AMT, "Amt" }, { P_L2_DST, "Dest" }, { P_O1_PWM, "PWM 1" }, { P_O2_PWM, "PWM 2" } },
+    { { P_L3_SHAPE, "Shape" }, { P_L3_RATE, "Rate" }, { P_L3_SYNC, "Sync" }, { P_L3_MODE, "Trig" }, { P_L3_AMT, "Amt" }, { P_L3_DST, "Dest" }, { -1, "" }, { -1, "" } },
+    /* S&H */ { { P_SH_RATE, "Rate" }, { P_SH_SYNC, "Sync" }, { P_SH_SMOOTH, "Slew" }, { P_SH_AMT, "Amt" }, { P_SH_DST, "Dest" }, { -1, "" }, { -1, "" }, { -1, "" } },
     /* DIST */ { { P_DST_TYPE, "Type" }, { P_DST_DRIVE, "Drive" }, { P_DST_TONE, "Tone" }, { P_DST_MIX, "Mix" }, { P_DST_LEVEL, "Level" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
     /* PHASER */ { { P_PH_RATE, "Rate" }, { P_PH_DEPTH, "Depth" }, { P_PH_FB, "Fdbk" }, { P_PH_MIX, "Mix" }, { -1, "" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
     /* CHORUS */ { { P_CH_MODE, "Mode" }, { P_CH_RATE, "Rate" }, { P_CH_DEPTH, "Depth" }, { P_CH_FB, "Fdbk" }, { P_CH_MIX, "Mix" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
     /* DELAY */ { { P_DL_TIME, "Time" }, { P_DL_SYNC, "Sync" }, { P_DL_FB, "Fdbk" }, { P_DL_PING, "Mode" }, { P_DL_MIX, "Mix" }, { P_DL_RTIME, "R Time" }, { P_DL_MONO, "Mono" }, { P_FX_ON, "FX" } },
-    /* REVERB */ { { P_RV_SIZE, "Size" }, { P_RV_PRE, "PreDly" }, { P_RV_DARK, "Dark" }, { P_RV_DAMP, "Damp" }, { P_RV_MIX, "Mix" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
+    /* REVERB */ { { P_RV_SIZE, "Size" }, { P_RV_PRE, "Pre" }, { P_RV_DARK, "Dark" }, { P_RV_DAMP, "Damp" }, { P_RV_MIX, "Mix" }, { -1, "" }, { -1, "" }, { P_FX_ON, "FX" } },
 };
 const char *const TITLES[NPAGE] = { "Global", "Matrix source", "Matrix destination", "Matrix amount", "Arpeggiator", "LFO 1", "LFO 2",
                                     "LFO 3", "Sample & hold", "Analog distortion", "Phaser", "Chorus / flanger", "Delay", "Reverb" };
@@ -774,7 +835,7 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     fitLayout();
     help.withManual(kManual, juce::String::fromUTF8("OASE"));
     addAndMakeVisible(help);
-    help.place(0.9635f, 0.949f, 0.011f);
+    help.place(0.738f, 0.8976f, 0.011f);
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(pt);
         swtd::Found f;
@@ -834,7 +895,7 @@ void DrEditor::resized()
         welcomeCard->setBounds(getLocalBounds());
     /* the help key: over the panel's top middle; on the fader page left of PANEL, clear of the display */
     if (shell.paletteOpen()) help.place(0.925f, 0.038f, 0.011f);
-    else help.place(0.9635f, 0.949f, 0.011f);
+    else help.place(0.738f, 0.8976f, 0.011f);
     float s = (float)getWidth() / (float)shell.layoutW();
     shell.setTransform(juce::AffineTransform::scale(s));
     if (ready) proc.uiScaleCompact.store(s);

@@ -24,17 +24,21 @@ juce::Image paint(int w, int h, float scale, juce::Colour base, juce::uint32 see
 void releaseCaches();
 
 /* ---------------------------------------------------------------------- OASE (Material.cpp) --- */
-/* a field printed into the face (a rounded box); blend: how softly it flows into a neighbour where they meet */
-struct Zone { juce::Rectangle<float> r; float radius; juce::Colour c; float blend = 0.0f; int group = 0; };   /* (only one group's fields flow together) */
-/* the face: finish 0 light (brushed aluminium), 1 dark (graphite); the fields printed into it */
+/* the face: finish 0 light (brushed aluminium), 1 dark (graphite); print: the ink on it (the fields, lines, names),
+   a picture of the same size - it lies in the metal's own light and grain */
 juce::Image coat(int w, int h, float scale, int finish, juce::uint32 seed, Light light, const std::vector<juce::Rectangle<float>> &wear,
-                 const std::vector<Print> &prints, const std::vector<Zone> &zones, const std::atomic<bool> *abort = nullptr,
+                 const std::vector<Print> &prints, const juce::Image *print, const std::atomic<bool> *abort = nullptr,
                  juce::Rectangle<float> part = {});
-/* a knob: black knurled skirt, cream cap (its pointer drawn as it turns); wear 0..1 */
-juce::Image capKnob(float diameter, juce::uint32 seed, float scale, float wear, bool big);
-constexpr float CAP_RATIO = 0.62f;       /* (the cap's radius against the knob's) */
-void roundKey(juce::Graphics &g, juce::Point<float> c, float r, bool down, juce::uint32 seed, bool grey, float wear);
-void ribbon(juce::Graphics &g, juce::Rectangle<float> r, float pos, bool touched);
+/* the parts, modelled and rendered (tools/parts/render_parts.py): drawn round the middle of their foot */
+void knobBody(juce::Graphics &g, juce::Point<float> c, float r, float degrees, bool big, juce::uint32 seed, float wear);
+void knobShadow(juce::Graphics &g, juce::Point<float> c, float r, bool big, float alpha);
+void keyCap(juce::Graphics &g, juce::Point<float> c, float r, bool down, int colour, juce::uint32 seed, float wear);   /* 0 black, 1 grey, 2 red */
+void keyShadow(juce::Graphics &g, juce::Point<float> c, float r, float alpha);
+void lamp(juce::Graphics &g, juce::Point<float> c, float on);                                      /* a key's LED */
+/* the ribbon: a woven strap between two holders, with its shadow (r: from holder to holder); a finger's press on it */
+void ribbon(juce::Graphics &g, juce::Rectangle<float> r);
+void ribbonPress(juce::Graphics &g, juce::Point<float> c, float half, float strength);
+constexpr float RIBBON_END = 158.0f, RIBBON_HALF = 29.0f;      /* a holder's length; half the strap's width */
 void releaseMaterialCaches();
 
 void screw(juce::Graphics &g, juce::Point<float> c, float r, juce::uint32 seed, bool black = true);

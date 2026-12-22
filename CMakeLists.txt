@@ -67,7 +67,8 @@ juce_add_plugin(Oase
     BLUETOOTH_PERMISSION_ENABLED TRUE
     BLUETOOTH_PERMISSION_TEXT "OASE uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
-set(DR_DATA fonts/Poppins-Medium.ttf fonts/Poppins-Bold.ttf fonts/BarlowCondensed-SemiBold.ttf fonts/AnonymousPro-Bold.ttf res/swtdr34mz-tag.png)
+file(GLOB DR_PARTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/res/parts/*.png)      # the knobs, keys and LEDs (tools/parts/render_parts.py)
+set(DR_DATA ${DR_PARTS} fonts/Jost-SemiBold.ttf fonts/Poppins-Medium.ttf fonts/Poppins-Bold.ttf fonts/BarlowCondensed-SemiBold.ttf fonts/AnonymousPro-Bold.ttf res/swtdr34mz-tag.png)
 juce_add_binary_data(DrData SOURCES ${DR_DATA})
 
 set(DR_SOURCES swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp src/PluginEditor.cpp src/PanelView.cpp src/Palette.cpp src/Art.cpp src/Material.cpp

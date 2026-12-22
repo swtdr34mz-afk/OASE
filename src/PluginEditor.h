@@ -34,7 +34,7 @@ struct Fonts {
     juce::Typeface::Ptr label, title, ui, mono;
     static Fonts &get();
     static void release();
-    juce::Font print(float h) const;       /* the panel's print */
+    juce::Font print(float h) const;       /* the panel's print (capitals) */
     juce::Font heading(float h) const;     /* the sections' names */
     juce::Font text(float h) const;        /* the popups */
 };
@@ -133,7 +133,7 @@ public:
     juce::Colour ink;
 };
 
-/* the graphic LCD: 320 x 96 dots, yellow-green or blue; its pages, the program, the value of a knob just turned */
+/* the graphic LCD: 240 x 64 dots, yellow-green or blue; its pages, the program, the value of a knob just turned */
 class Lcd : public juce::Component
 {
 public:
@@ -145,10 +145,15 @@ public:
     void mouseDoubleClick(const juce::MouseEvent &) override;
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
     bool refresh();
-    static constexpr int DW = 320, DH = 96;
+    static constexpr int DW = 240, DH = 64;
+    static constexpr float ASPECT = 250.0f / 71.0f;    /* the glass: the dots and their margin */
+    static int nameWidth(const juce::String &s);       /* in dots (a column has 27) */
+    juce::Rectangle<float> active() const;             /* where the dots are on it */
 private:
     Shell &shell;
     /* the matrix pages: a click on a slot's cell takes it in hand (SOURCE, DESTINATION: their list; AMOUNT: drag) */
+    juce::Point<float> dotAt(juce::Point<int> p) const;
+    int tabAt(juce::Point<int> p) const;
     int cellAt(juce::Point<int> p, int &row) const;   /* the slot (-1: none), row 0 SRC, 1 DST, 2 AMT */
     int amtParam = -1;
     float amtFrom = 0.0f;
@@ -198,7 +203,7 @@ public:
     std::vector<Button *> buttons;
     std::vector<Knob *> softKnobs;
     szoom::Sharp sharp;
-    static constexpr float W = 2915.0f, H = 1690.0f, WC = 2915.0f, HC = 1690.0f;   /* (one format, about 16:9) */
+    static constexpr float W = 2915.0f, H = 1640.0f, WC = 2915.0f, HC = 1640.0f;   /* (one format, about 16:9) */
     bool lightsStill = false;
 private:
     Shell &shell;
@@ -213,11 +218,17 @@ private:
     /* the print: ink 0 the body's, 1 on a field, 2 a title on a field's tab, 3 on the dark slab */
     struct Text { Two<juce::Point<float>> at; juce::String s; float size; int just; int ink; bool bold; float room; };
     std::vector<Text> texts;
-    struct Field { Two<juce::Rectangle<float>> r; float radius; float blend; bool slab; int group; };
-    std::vector<Field> fields;
+    /* the fields: a shape, what it is filled with (-1: only its line), its line's width */
+    struct Shape { std::vector<juce::Path> p; int fill; float edge; };
+    std::vector<Shape> shapes;
+    struct Printed { juce::Path p; int ink; };       /* everything printed, in the order it is printed */
+    std::vector<Printed> prints;
+    juce::Path brandBars, brandName, brandFat, brandGap;
+    void makePrint();
+    void wearPrint(juce::Image &print, juce::Rectangle<float> area, float s) const;
     struct Tab { Two<juce::Rectangle<float>> r; juce::String s; int ink; };   /* a name in a little rounded frame */
     std::vector<Tab> tabs;
-    struct Dots { Two<juce::Point<float>> c; float r; bool centre; int ink; };
+    struct Dots { Two<juce::Point<float>> c; float r; bool centre; int ink; bool big; };
     std::vector<Dots> dots;
     struct Line { Two<juce::Line<float>> l; float w; int ink; };
     std::vector<Line> lines;
@@ -248,8 +259,6 @@ private:
     LedList *leds(std::function<int()> p, juce::StringArray names, float x, float y, bool across, float step, int ink = 1);
     void text(float x, float y, juce::String s, float size, int ink, int just = 1, bool bold = true, float room = 0.0f)
     { texts.push_back({ { { x, y }, c2(x, y) }, std::move(s), size, just, ink, bold, room }); }
-    void field(juce::Rectangle<float> r, float radius, float blend = 0.0f, bool slab = false) { fields.push_back({ { r, r + off }, radius, blend, slab, (int)fields.size() < 15 && blend > 0.0f ? groupNow : 15 - (int)(fields.size() % 4) }); }
-    int groupNow = 1;
     void tab(float cx, float cy, const juce::String &s, int ink, bool zoomable = false, juce::Rectangle<float> area = {});
     void line(float x0, float y0, float x1, float y1, float w, int ink) { lines.push_back({ { { x0, y0, x1, y1 }, { x0 + off.x, y0 + off.y, x1 + off.x, y1 + off.y } }, w, ink }); }
     void build();
@@ -314,7 +323,7 @@ private:
     std::vector<std::unique_ptr<Control>> ctrls;
     struct Band { juce::Rectangle<float> r; juce::String title; };
     std::vector<Band> bands;
-    struct Label { juce::Point<float> at; juce::String s; };
+    struct Label { juce::Point<float> at; juce::String s; float room = 0.0f; };
     std::vector<Label> labels;
     std::vector<juce::Rectangle<float>> slots;
     juce::Image bg;

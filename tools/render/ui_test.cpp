@@ -77,12 +77,26 @@ int main()
         check(sh.page == dr_ui::PG_GLOBAL, "VIEW again: back to GLOBAL");
         sh.openPage(dr_ui::PG_MAMT);
         check(sh.softParam(7) == P_M8_AMT, "MATRIX amounts: soft knob 8 is slot 8's");
+        {   /* the display's tabs: a click on MATRIX, on LFO, on PROG */
+            auto &l = sh.panel.lcd;
+            auto src = juce::Desktop::getInstance().getMainMouseSource();
+            auto click = [&](float dx) {
+                const auto a = l.active();
+                juce::Point<float> p(a.getX() + a.getWidth() * dx / 240.0f, a.getY() + a.getHeight() * 57.0f / 64.0f);
+                l.mouseDown({ src, p, juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, &l, &l, {}, p, {}, 1, false });
+            };
+            sh.page = dr_ui::PG_GLOBAL;
+            click(60.0f); check(sh.page == dr_ui::PG_MSRC, "the display's MATRIX tab: its page");
+            click(145.0f); check(sh.page == dr_ui::PG_LFO1, "the LFO tab: LFO 1");
+            click(145.0f); check(sh.page == dr_ui::PG_LFO1, "the open tab again: it stays");
+            click(20.0f); check(sh.page == dr_ui::PG_GLOBAL, "the PROG tab: the program");
+        }
         int dead = 0;
         for (int pg = 0; pg < dr_ui::NPAGE; pg++) {
             sh.page = (dr_ui::Page)pg;
-            for (int k = 0; k < 8; k++) if (sh.softParam(k) >= 0 && sh.softName(k).isEmpty()) dead++;
+            for (int k = 0; k < 8; k++) if (sh.softParam(k) >= 0 && (sh.softName(k).isEmpty() || dr_ui::Lcd::nameWidth(sh.softName(k)) > 27)) { std::printf("     %s\n", sh.softName(k).toRawUTF8()); dead++; }
         }
-        check(dead == 0, "every soft knob that sets something has a name");
+        check(dead == 0, "every soft knob that sets something has a name, and it fits its column");
         sh.page = dr_ui::PG_GLOBAL;
         float lv = proc.value(P_MX_O1);
         proc.setValue(P_MX_O1, 0.1f);

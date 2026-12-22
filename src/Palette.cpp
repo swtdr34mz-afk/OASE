@@ -96,9 +96,9 @@ void PLeds::paint(juce::Graphics &g)
     g.setFont(Fonts::get().print(21.0f));
     for (int i = 0; i < names.size(); i++) {
         float y = PAD + 9.0f + ROW * (float)i;
-        dr_art::led(g, { PAD + 9.0f, y }, 4.0f, C_LED, i == sel ? 1.0f : 0.0f);
-        g.setColour(i == sel ? C_INK : C_INK.withAlpha(0.6f));
-        g.drawText(names[i], juce::Rectangle<float>(PAD + 20.0f, y - 9.0f, (float)getWidth() - PAD - 20.0f, 18.0f), juce::Justification::centredLeft);
+        dr_art::lamp(g, { PAD + 9.0f, y }, i == sel ? 1.0f : 0.0f);
+        g.setColour(i == sel ? C_INK : C_INK.withAlpha(0.8f));
+        g.drawText(names[i].toUpperCase(), juce::Rectangle<float>(PAD + 20.0f, y - 9.0f, (float)getWidth() - PAD - 20.0f, 18.0f), juce::Justification::centredLeft);
     }
 }
 void PLeds::mouseDown(const juce::MouseEvent &e)
@@ -272,34 +272,34 @@ void Palette::layout(float width, float height)
                     f->bare = (sc.title == "OSC 2" && c.l == "fine") || (sc.title == "EFFECTS" && c.l == "ph rate");
                     f->setBounds((int)std::lround(cx + cw * 0.5f - FW * 0.5f), (int)cy, (int)FW, (int)fh);
                     slots.push_back(f->track().translated((float)f->getX(), (float)f->getY()).expanded(0.0f, 6.0f));
-                    labels.push_back({ { cx + cw * 0.5f, cy + fh + 36.0f }, c.l });
+                    labels.push_back({ { cx + cw * 0.5f, cy + fh + 36.0f }, c.l, cw - 5.0f });
                     addAndMakeVisible(*f); ctrls.push_back(std::move(f));
                 } else if (c.kind == 1) {
                     auto l = std::make_unique<PLeds>(shell, c.p(), c.l, c.names);
                     l->setBounds((int)(cx + 4 - PLeds::PAD), (int)(cy + 32 - PLeds::PAD), (int)(cw - 6 + PLeds::PAD), (int)(PLeds::ROW * (float)c.names.size() + 4 + 2 * PLeds::PAD));
-                    labels.push_back({ { cx + cw * 0.5f, cy + 16.0f }, c.l });
+                    labels.push_back({ { cx + cw * 0.5f, cy + 16.0f }, c.l, cw });
                     const int below = l->getBottom();
                     addAndMakeVisible(*l); ctrls.push_back(std::move(l));
                     if (c.p2) {
                         auto l2 = std::make_unique<PLeds>(shell, c.p2(), c.l2, c.names2);
                         l2->setBounds((int)(cx + 4 - PLeds::PAD), below + 40 - (int)PLeds::PAD, (int)(cw - 6 + PLeds::PAD), (int)(PLeds::ROW * (float)c.names2.size() + 4 + 2 * PLeds::PAD));
-                        labels.push_back({ { cx + cw * 0.5f, (float)below + 26.0f }, c.l2 });
+                        labels.push_back({ { cx + cw * 0.5f, (float)below + 26.0f }, c.l2, cw });
                         addAndMakeVisible(*l2); ctrls.push_back(std::move(l2));
                     }
                 } else if (c.kind == 3) {
                     /* the display, centred in its band: the width there is, at the LCD's own proportions */
-                    float vw = cw - 60.0f, vh = vw * (float)Lcd::DH / (float)Lcd::DW;
-                    if (vh > rowH - 80.0f) { vh = rowH - 80.0f; vw = vh * (float)Lcd::DW / (float)Lcd::DH; }
+                    float vw = cw - 60.0f, vh = vw / Lcd::ASPECT;
+                    if (vh > rowH - 80.0f) { vh = rowH - 80.0f; vw = vh * Lcd::ASPECT; }
                     lcd.setBounds((int)std::lround(cx + cw * 0.5f - vw * 0.5f), (int)std::lround(y + 44.0f + (rowH - 44.0f - vh) * 0.5f), (int)vw, (int)vh);
                 } else if (c.kind == 2) {
                     auto s1 = std::make_unique<PSelect>(shell, c.p, c.l);
                     s1->setBounds((int)(cx + 6), (int)(cy + 30), (int)(cw - 14), 44);
-                    labels.push_back({ { cx + cw * 0.5f, cy + 16.0f }, c.l });
+                    labels.push_back({ { cx + cw * 0.5f, cy + 16.0f }, c.l, cw });
                     addAndMakeVisible(*s1); ctrls.push_back(std::move(s1));
                     if (c.p2) {
                         auto s2 = std::make_unique<PSelect>(shell, c.p2, c.l2);
                         s2->setBounds((int)(cx + 6), (int)(cy + 124), (int)(cw - 14), 44);
-                        labels.push_back({ { cx + cw * 0.5f, cy + 110.0f }, c.l2 });
+                        labels.push_back({ { cx + cw * 0.5f, cy + 110.0f }, c.l2, cw });
                         addAndMakeVisible(*s2); ctrls.push_back(std::move(s2));
                     }
                 }
@@ -329,7 +329,7 @@ void Palette::paint(juce::Graphics &g)
         for (size_t k = 1; k < bands.size(); k += 4)
             prints.push_back({ { bands[k].r.getCentreX() + 30.0f, bands[k].r.getBottom() - 30.0f - top }, 8.5f, 0.3f * (float)k, (juce::uint32)(40 + k) });
         const float uh = h - top;
-        auto coat = dr_art::coat((int)w, (int)uh, sc, fin, 0x7B3u, L, wear, prints, {}, nullptr);
+        auto coat = dr_art::coat((int)w, (int)uh, sc, fin, 0x7B3u, L, wear, prints, nullptr);
         bg = juce::Image(juce::Image::RGB, (int)std::lround(w * sc), (int)std::lround(h * sc), false);
         juce::Graphics b(bg);
         b.addTransform(juce::AffineTransform::scale(sc));
@@ -344,17 +344,9 @@ void Palette::paint(juce::Graphics &g)
         b.setColour(Colour(0x55fffff0)); b.drawLine(10, top + 1.2f, w - 10, top + 1.2f, 1.2f);
         b.setColour(Colour(0x90000000)); b.strokePath(unit, juce::PathStrokeType(1.6f));
         dr_art::scratch(b, { w - 72, top + uh - 92 }, 0.3f, 20, 0.2f, 0.45f, 0x61u);
-        /* years of use: the lacquer chipped at a few frame corners, a scratch here and there where a cap was pushed past */
+        /* years of use: a scratch here and there where a cap was pushed past */
         juce::Random rnd(0x5EEDu);
         for (size_t k = 0; k < bands.size(); k++) {
-            if (k % 3 == 1) {
-                /* (a small bite at a frame's corner, under the frame's black line) */
-                const int cn = (int)((k / 3) % 4);
-                auto r = bands[k].r;
-                float cw = 16.0f + 10.0f * rnd.nextFloat(), chh = 12.0f + 8.0f * rnd.nextFloat();
-                juce::Rectangle<float> cr(cn & 1 ? r.getRight() - cw : r.getX(), cn & 2 ? r.getBottom() - chh : r.getY(), cw, chh);
-                dr_art::chip(b, cr, cn, (juce::uint32)(0xC10u + k));
-            }
             if (k % 4 == 2) dr_art::scratch(b, { bands[k].r.getX() + bands[k].r.getWidth() * (0.25f + 0.5f * rnd.nextFloat()), bands[k].r.getBottom() - 40.0f },
                                              -0.2f + 0.4f * rnd.nextFloat(), 18.0f + 30.0f * rnd.nextFloat(), 0.15f, 0.35f, (juce::uint32)(0x5C0u + k));
         }
@@ -391,10 +383,14 @@ void Palette::paint(juce::Graphics &g)
             auto r = bd.r;
             b.setColour(C_INK.withAlpha(0.7f)); b.drawRoundedRectangle(r.reduced(4.0f), 14.0f, 2.0f);
             b.setColour(Colour(0x1effffe0)); b.drawLine(r.getX() + 3, r.getBottom() + 1.8f, r.getRight() - 3, r.getBottom() + 1.8f, 0.6f);
-            auto f = Fonts::get().heading(30.0f);
-            b.setFont(f);
-            b.setColour(Colour(0x22000000)); b.drawSingleLineText(bd.title, (int)(r.getX() + 18.5f), (int)(r.getY() + 37.6f));
-            b.setColour(fin ? titleOf(fin) : C_INK); b.drawSingleLineText(bd.title, (int)(r.getX() + 18), (int)(r.getY() + 37));
+            /* (its name on a dark plate, as on the panel) */
+            auto f = Fonts::get().heading(25.0f);
+            const auto t = bd.title.toUpperCase();
+            const float tw = juce::GlyphArrangement::getStringWidth(f, t);
+            juce::Rectangle<float> plate(r.getX() + 14.0f, r.getY() + 11.0f, tw + 26.0f, 32.0f);
+            b.setColour(fin ? Colour(0xff0d0e10) : Colour(0xff1b1c20)); b.fillRoundedRectangle(plate, 9.0f);
+            b.setFont(f); b.setColour(Colour(0xfff3efe4));
+            b.drawSingleLineText(t, (int)std::lround(plate.getX() + 13.0f), (int)std::lround(plate.getCentreY() + 6.5f));
         }
         /* the head: framed like a section; the name left, the display's bezel, the buttons' names */
         {
@@ -404,16 +400,16 @@ void Palette::paint(juce::Graphics &g)
             b.setFont(hf);
             b.setColour(Colour(0x22000000)); b.drawSingleLineText("OASE", (int)(r.getX() + 30.6f), (int)(r.getCentreY() + 6.6f));
             b.setColour(C_INK); b.drawSingleLineText("OASE", (int)(r.getX() + 30), (int)(r.getCentreY() + 6));
-            auto pf = Fonts::get().print(17.0f);
+            auto pf = Fonts::get().print(20.0f);
             b.setFont(pf);
             b.setColour(C_INK.withAlpha(0.8f));
-            b.drawSingleLineText("fader page", (int)(r.getX() + 32), (int)(r.getCentreY() + 32));
+            b.drawSingleLineText("FADER PAGE", (int)(r.getX() + 32), (int)(r.getCentreY() + 32));
             dr_art::recess(b, lcd.getBounds().toFloat().expanded(9.0f, 8.0f), 6.0f, 5.0f);
             b.setColour(Colour(0xff0b0c0a)); b.fillRoundedRectangle(lcd.getBounds().toFloat().expanded(5.0f, 4.0f), 3.0f);
             for (auto *bt : { &back }) {
                 auto c = bt->getBounds().toFloat().getCentre();
-                float tw = juce::GlyphArrangement::getStringWidth(pf, bt->name);
-                b.setColour(C_INK); b.drawSingleLineText(bt->name, (int)std::lround(c.x - tw * 0.5f), (int)std::lround(c.y + 44.0f));
+                float tw = juce::GlyphArrangement::getStringWidth(pf, bt->name.toUpperCase());
+                b.setColour(C_INK); b.drawSingleLineText(bt->name.toUpperCase(), (int)std::lround(c.x - tw * 0.5f), (int)std::lround(c.y + 44.0f));
             }
         }
         if (!bands.empty()) {
@@ -447,12 +443,13 @@ void Palette::paint(juce::Graphics &g)
             b.fillEllipse(s.getCentreX() - 4.0f, s.getBottom() - 6.0f, 8.0f, 5.0f);
         }
         /* the print */
-        auto f = Fonts::get().print(17.0f);
-        b.setFont(f);
         for (auto &l : labels) {
-            float tw = juce::GlyphArrangement::getStringWidth(f, l.s);
-            b.setColour(Colour(0x22000000)); b.drawSingleLineText(l.s, (int)std::lround(l.at.x - tw * 0.5f + 0.5f), (int)std::lround(l.at.y + 0.6f));
-            b.setColour(C_INK); b.drawSingleLineText(l.s, (int)std::lround(l.at.x - tw * 0.5f), (int)std::lround(l.at.y));
+            auto f = Fonts::get().print(21.0f);
+            const auto t = l.s.toUpperCase();
+            float tw = juce::GlyphArrangement::getStringWidth(f, t);
+            if (l.room > 0.0f && tw > l.room) { f = f.withHorizontalScale(juce::jmax(0.68f, l.room / tw)); tw = juce::GlyphArrangement::getStringWidth(f, t); }
+            b.setFont(f);
+            b.setColour(C_INK); b.drawSingleLineText(t, (int)std::lround(l.at.x - tw * 0.5f), (int)std::lround(l.at.y));
         }
         bgScale = sc;
     }
