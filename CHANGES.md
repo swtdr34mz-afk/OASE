@@ -5,6 +5,9 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- New front panel: every knob, key and LED is a real 3D model, rendered under one studio lamp, and the knobs really turn - flutes, shadow, both white dots [minor]
+- Everything on one grid: OSC and FILTER as clean ovals, the three envelopes side by side, VOICE in the dark strip at the left, the ribbon and the logo along the bottom
+- New lettering in capitals, larger and easier to read, on the panel and on the fader page; the display stays sharp in a small window
 
 ## 1.5
 - Fix: the echo no longer chirps when its TIME is thrown from one end to the other, and the first echo after a program change is in tune at once. <!-- no-announce -->

@@ -52,8 +52,8 @@ Fonts &Fonts::get()
 {
     if (fonts == nullptr) {
         fonts = new Fonts();
-        fonts->label = juce::Typeface::createSystemTypefaceFor(BinaryData::PoppinsMedium_ttf, BinaryData::PoppinsMedium_ttfSize);
-        fonts->title = juce::Typeface::createSystemTypefaceFor(BinaryData::PoppinsBold_ttf, BinaryData::PoppinsBold_ttfSize);
+        fonts->label = juce::Typeface::createSystemTypefaceFor(BinaryData::JostSemiBold_ttf, BinaryData::JostSemiBold_ttfSize);
+        fonts->title = fonts->label;
         fonts->ui = juce::Typeface::createSystemTypefaceFor(BinaryData::BarlowCondensedSemiBold_ttf, BinaryData::BarlowCondensedSemiBold_ttfSize);
         fonts->mono = juce::Typeface::createSystemTypefaceFor(BinaryData::AnonymousProBold_ttf, BinaryData::AnonymousProBold_ttfSize);
     }
@@ -127,27 +127,21 @@ Knob::Knob(Shell &s, std::function<int()> t, juce::String l, float d)
 
 void Knob::paint(juce::Graphics &g)
 {
-    float sc = physScale(g);
-    auto img = dr_art::capKnob(diameter, seed, sc, wear, big);
-    float size = diameter + 34.0f;
-    float ox = ((float)getWidth() - size) * 0.5f, oy = ((float)getHeight() - size) * 0.5f;
-    g.drawImage(img, juce::Rectangle<float>(ox, oy, size, size));
+    /* the knob: a photograph of a kind for every way it can stand (its nine flutes repeat after 40 degrees: ten
+       pictures turn it), its two white dots painted where it points - on the rim of its top, and on its foot */
+    const float R = diameter * 0.5f, cx = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f;
     const bool dead = index() < 0;
-    /* the line: white, on the skirt from the cap's edge to the rim (a little worn); a dot on the cap's edge */
-    float c = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f, R = diameter * 0.5f, Rc = R * (big ? 0.6f : 0.64f);
-    float a = (-0.75f + 1.5f * norm()) * PI;
-    float sx = std::sin(a), syy = -std::cos(a);
+    const float deg = -135.0f + 270.0f * (dead ? 0.5f : norm());
+    dr_art::knobBody(g, { cx, cy }, R, deg, big, seed, wear);
     if (dead) return;
-    /* the pointer as on the original: a small white dot on the skirt's top, just outside the cap (paint, a little
-       worn, sunk into the flute's top) */
-    const float pr = Rc + (R - Rc) * 0.32f, dot = juce::jmax(1.8f, R * (big ? 0.07f : 0.095f));
-    const float px = c + sx * pr, py = cy + syy * pr;
-    g.setColour(Colour(0x90000000));
-    g.fillEllipse(px - dot + 0.4f, py - dot + 0.7f, dot * 2.0f, dot * 2.0f);
-    g.setColour(Colour(0xfff3f1ea).withAlpha(0.95f - 0.3f * wear));
-    g.fillEllipse(px - dot, py - dot, dot * 2.0f, dot * 2.0f);
-    g.setColour(Colour(0x55ffffff));
-    g.fillEllipse(px - dot * 0.55f, py - dot * 0.7f, dot * 0.7f, dot * 0.55f);
+    const float a = deg * PI / 180.0f, sx = std::sin(a), sy = -std::cos(a);
+    const float lift = R * (big ? 0.259f : 0.295f);           /* (its top stands nearer to the eye) */
+    auto dot = [&](float x, float y, float r, float al) {
+        g.setColour(Colour(0xff000000).withAlpha(0.55f * al)); g.fillEllipse(x - r - 0.3f, y - r - 0.1f, r * 2.0f + 0.9f, r * 2.0f + 0.9f);
+        g.setColour(Colour(0xfff4f1e8).withAlpha(al)); g.fillEllipse(x - r, y - r, r * 2.0f, r * 2.0f);
+    };
+    dot(cx + sx * R * 0.685f, cy + sy * R * 0.685f - lift, juce::jmax(2.4f, R * (big ? 0.068f : 0.092f)), 0.97f - 0.12f * wear);
+    if (sy > -0.05f) dot(cx + sx * R * 0.962f, cy + sy * R * 0.962f - R * 0.018f, juce::jmax(1.2f, R * 0.03f), 0.8f);
 }
 void Knob::mouseDown(const juce::MouseEvent &e)
 {
@@ -179,16 +173,8 @@ void Button::paint(juce::Graphics &g)
     auto b = getLocalBounds().toFloat();
     float l = lit ? lit() : 0.0f;
     shown = l; shownLatch = latched && latched();
-    if (ledAt.x != 0.0f || ledAt.y != 0.0f) dr_art::led(g, b.getCentre() + ledAt, 4.6f, red ? Colour(0xffff3a24) : LED_ON, l);
-    dr_art::roundKey(g, b.getCentre(), R, down || shownLatch, seed, grey, wear);
-    if (shownLatch) {   /* (held down: sunk deeper, in the shade of its collar) */
-        juce::ColourGradient sh(Colour(0x70000000), b.getCentreX(), b.getCentreY() - R, Colour(0x30000000), b.getCentreX(), b.getCentreY() + R, false);
-        g.setGradientFill(sh); g.fillEllipse(b.getCentreX() - R + 1.0f, b.getCentreY() - R + 1.7f, R * 2 - 2, R * 2 - 2);
-    }
-    if (red) {
-        /* (STORE: a red cap) */
-        g.setColour(Colour(0x90a3140c)); g.fillEllipse(b.getCentreX() - R + 1.5f, b.getCentreY() - R + 1.5f + (down ? 0.7f : 0.0f), R * 2 - 3, R * 2 - 3);
-    }
+    if (ledAt.x != 0.0f || ledAt.y != 0.0f) dr_art::lamp(g, b.getCentre() + ledAt, l);
+    dr_art::keyCap(g, b.getCentre(), R, down || shownLatch, red ? 2 : grey ? 1 : 0, seed, wear);
 }
 bool Button::refresh()
 {
@@ -213,16 +199,16 @@ void Button::mouseUp(const juce::MouseEvent &) { down = false; repaint(); }
 void LedList::paint(juce::Graphics &g)
 {
     int sel = (int)std::lround(value());
-    auto f = Fonts::get().print(21.0f);                 /* (readable at a glance, as the rest of the print) */
+    auto f = Fonts::get().print(23.0f);                 /* (readable at a glance, as the rest of the print) */
     g.setFont(f);
     for (int i = 0; i < names.size(); i++) {
         int v = map ? map((float)i) : i;
         bool on = v == sel;
         juce::Point<float> c = across ? juce::Point<float>(step * 0.5f + step * (float)i, 12.0f) : juce::Point<float>(12.0f, step * 0.5f + step * (float)i);
-        dr_art::led(g, c, 4.6f, LED_ON, on ? 1.0f : 0.0f);
-        g.setColour(ink.withAlpha(on ? 1.0f : 0.85f));
-        if (across) g.drawText(names[i], juce::Rectangle<float>(c.x - step * 0.5f, 22.0f, step, 24.0f), juce::Justification::centredTop, false);
-        else g.drawText(names[i], juce::Rectangle<float>(26.0f, c.y - 12.0f, (float)getWidth() - 26.0f, 24.0f), juce::Justification::centredLeft, false);
+        dr_art::lamp(g, c, on ? 1.0f : 0.0f);
+        g.setColour(ink.withAlpha(on ? 1.0f : 0.92f));
+        if (across) g.drawText(names[i].toUpperCase(), juce::Rectangle<float>(c.x - step * 0.5f, 22.0f, step, 24.0f), juce::Justification::centredTop, false);
+        else g.drawText(names[i].toUpperCase(), juce::Rectangle<float>(26.0f, c.y - 12.0f, (float)getWidth() - 26.0f, 24.0f), juce::Justification::centredLeft, false);
     }
 }
 void LedList::mouseDown(const juce::MouseEvent &e)
@@ -383,6 +369,23 @@ void Lcd::paint(juce::Graphics &g)
         const int gy = chh >= 3.0f ? juce::jmax(1, (int)std::lround(chh * 0.16f)) : 0;
         juce::Image::BitmapData bd(dots, juce::Image::BitmapData::writeOnly);
         const juce::PixelARGB pOn = (on.withAlpha(blue ? 0.96f : 0.86f)).getPixelARGB(), pOff = off.getPixelARGB();
+        if (cw < 2.5f) {
+            /* (a small window: a dot is hardly larger than a pixel - every pixel the share of lit dots under it, so no
+               stroke of a letter gets lost between two pixels) */
+            for (int yy = 0; yy < ih; yy++) {
+                auto *row = (juce::PixelARGB *)bd.getLinePointer(yy);
+                const float a0 = (float)yy / chh, a1 = (float)(yy + 1) / chh;
+                for (int xx = 0; xx < iw; xx++) {
+                    const float b0 = (float)xx / cw, b1 = (float)(xx + 1) / cw;
+                    float sum = 0.0f;
+                    for (int dy = (int)a0; dy < DH && (float)dy < a1; dy++)
+                        for (int dx = (int)b0; dx < DW && (float)dx < b1; dx++)
+                            if (D.d[dy][dx]) sum += (juce::jmin(a1, (float)dy + 1.0f) - juce::jmax(a0, (float)dy)) * (juce::jmin(b1, (float)dx + 1.0f) - juce::jmax(b0, (float)dx));
+                    const float f = std::pow(juce::jlimit(0.0f, 1.0f, sum * cw * chh), 0.8f);
+                    row[xx] = off.interpolatedWith(on.withAlpha(blue ? 0.96f : 0.86f), f).getPixelARGB();
+                }
+            }
+        } else
         for (int y = 0; y < DH; y++) {
             const int y0 = (int)std::lround((float)y * chh), y1 = juce::jmax(y0 + 1, (int)std::lround((float)(y + 1) * chh) - gy);
             for (int x = 0; x < DW; x++) {
@@ -439,13 +442,13 @@ void Lcd::paint(juce::Graphics &g)
         {   /* the studio's ceiling lamp, seen in the glass: a round shade far out of focus up on the left - a soft warm
                core, a wide halo, and the faint ghost the glass's back face throws a little lower */
             const float lx = r.getX() + gw * 0.20f, ly = r.getY() + gh * 0.16f, lr = gh * 0.30f;
-            juce::ColourGradient halo(Colour(0xfffff3df).withAlpha(0.22f), lx, ly, Colour(0xfffff3df).withAlpha(0.0f), lx + lr * 2.2f, ly, true);
+            juce::ColourGradient halo(Colour(0xfffff3df).withAlpha(0.12f), lx, ly, Colour(0xfffff3df).withAlpha(0.0f), lx + lr * 2.2f, ly, true);
             halo.addColour(0.35, Colour(0xfffff3df).withAlpha(0.09f));
             g.setGradientFill(halo);
             g.fillEllipse(juce::Rectangle<float>(lr * 4.4f, lr * 3.4f).withCentre({ lx, ly }));
-            juce::ColourGradient core(Colour(0xffffffff).withAlpha(0.62f), lx, ly, Colour(0xfffffaf0).withAlpha(0.0f), lx + lr, ly, true);
-            core.addColour(0.30, Colour(0xfffffaf0).withAlpha(0.42f));
-            core.addColour(0.65, Colour(0xfffffaf0).withAlpha(0.14f));
+            juce::ColourGradient core(Colour(0xffffffff).withAlpha(0.20f), lx, ly, Colour(0xfffffaf0).withAlpha(0.0f), lx + lr, ly, true);
+            core.addColour(0.30, Colour(0xfffffaf0).withAlpha(0.14f));
+            core.addColour(0.65, Colour(0xfffffaf0).withAlpha(0.05f));
             g.setGradientFill(core);
             g.fillEllipse(juce::Rectangle<float>(lr * 2.0f, lr * 1.55f).withCentre({ lx, ly }));
             juce::ColourGradient ghost(Colour(0xfffff3df).withAlpha(0.10f), lx + lr * 0.25f, ly + lr * 0.5f, Colour(0x00fff3df), lx + lr * 0.25f + lr * 0.8f, ly + lr * 0.5f, true);
@@ -774,7 +777,7 @@ DrEditor::DrEditor(DrProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     fitLayout();
     help.withManual(kManual, juce::String::fromUTF8("OASE"));
     addAndMakeVisible(help);
-    help.place(0.9635f, 0.949f, 0.011f);
+    help.place(0.738f, 0.8976f, 0.011f);
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(pt);
         swtd::Found f;
@@ -834,7 +837,7 @@ void DrEditor::resized()
         welcomeCard->setBounds(getLocalBounds());
     /* the help key: over the panel's top middle; on the fader page left of PANEL, clear of the display */
     if (shell.paletteOpen()) help.place(0.925f, 0.038f, 0.011f);
-    else help.place(0.9635f, 0.949f, 0.011f);
+    else help.place(0.738f, 0.8976f, 0.011f);
     float s = (float)getWidth() / (float)shell.layoutW();
     shell.setTransform(juce::AffineTransform::scale(s));
     if (ready) proc.uiScaleCompact.store(s);

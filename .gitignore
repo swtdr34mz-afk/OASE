@@ -5,3 +5,4 @@ tests/demo
 *.png
 !docs/*.png
 !res/*.png
+!res/parts/*.png

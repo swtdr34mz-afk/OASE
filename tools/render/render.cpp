@@ -21,6 +21,7 @@ int main(int argc, char **argv)
         proc.uiPalette.store(faders ? 1 : 0);
         /* (the finish and the display: FINISH=dark, LCD=blue in the environment) */
         proc.uiFinish.store(juce::SystemStats::getEnvironmentVariable("FINISH", "") == "dark" ? 1 : 0);
+        proc.uiTint.store(juce::SystemStats::getEnvironmentVariable("TINT", "") == "orange" ? 1 : 0);
         proc.uiLcd.store(juce::SystemStats::getEnvironmentVariable("LCD", "") == "blue" ? 1 : 0);
         DrEditor ed(proc);
         auto &shell = ed.getShell();
@@ -35,7 +36,10 @@ int main(int argc, char **argv)
         if (juce::SystemStats::getEnvironmentVariable("PAGE", "") == "matrix") shell.openPage(dr_ui::PG_MDST);
         shell.panel.tick();
         shell.palette.tick();
-        auto img = shell.createComponentSnapshot(shell.getLocalBounds(), true, scale);
+        /* (FULL=1: the whole window, its ? and cup too) */
+        const bool full = juce::SystemStats::getEnvironmentVariable("FULL", "") == "1";
+        if (full) ed.setSize((int)std::lround((float)shell.layoutW() * scale), (int)std::lround((float)shell.layoutH() * scale));
+        auto img = full ? ed.createComponentSnapshot(ed.getLocalBounds(), true, 1.0f) : shell.createComponentSnapshot(shell.getLocalBounds(), true, scale);
         juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(out);
         f.deleteFile();
         juce::FileOutputStream os(f);
