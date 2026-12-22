@@ -133,7 +133,7 @@ public:
     juce::Colour ink;
 };
 
-/* the graphic LCD: 320 x 96 dots, yellow-green or blue; its pages, the program, the value of a knob just turned */
+/* the graphic LCD: 240 x 64 dots, yellow-green or blue; its pages, the program, the value of a knob just turned */
 class Lcd : public juce::Component
 {
 public:
@@ -145,10 +145,15 @@ public:
     void mouseDoubleClick(const juce::MouseEvent &) override;
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
     bool refresh();
-    static constexpr int DW = 320, DH = 96;
+    static constexpr int DW = 240, DH = 64;
+    static constexpr float ASPECT = 250.0f / 71.0f;    /* the glass: the dots and their margin */
+    static int nameWidth(const juce::String &s);       /* in dots (a column has 27) */
+    juce::Rectangle<float> active() const;             /* where the dots are on it */
 private:
     Shell &shell;
     /* the matrix pages: a click on a slot's cell takes it in hand (SOURCE, DESTINATION: their list; AMOUNT: drag) */
+    juce::Point<float> dotAt(juce::Point<int> p) const;
+    int tabAt(juce::Point<int> p) const;
     int cellAt(juce::Point<int> p, int &row) const;   /* the slot (-1: none), row 0 SRC, 1 DST, 2 AMT */
     int amtParam = -1;
     float amtFrom = 0.0f;

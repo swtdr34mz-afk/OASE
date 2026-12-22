@@ -438,10 +438,10 @@ void PanelView::build()
         const R win(x, 238, w, 226);
         lcdWin = { win, win };
         addAndMakeVisible(lcd);
-        place(&lcd, win.reduced(18.0f, 18.0f).toNearestInt());
-        const float cw = (win.getWidth() - 36.0f) / 8.0f;
+        place(&lcd, R(win.getX() + 14.0f, win.getY() + 15.0f, w - 28.0f, 176.0f).toNearestInt());
+        const float cw = lcd.active().getWidth() / 8.0f, cx0 = win.getX() + 14.0f + lcd.active().getX();   /* (each knob under its column) */
         for (int k = 0; k < 8; k++) {
-            float kx = win.getX() + 18.0f + cw * ((float)k + 0.5f), ky = k % 2 ? 652.0f : 566.0f;
+            float kx = cx0 + cw * ((float)k + 0.5f), ky = k % 2 ? 652.0f : 566.0f;
             text(kx, win.getBottom() + 29.0f, juce::String(k + 1), LS, INK_BODY);
             line(kx, win.getBottom() + 38.0f, kx, ky, 1.6f, INK_BODY);
             auto *sk = knob([&S, k] { return S.softParam(k); }, "", kx, ky, KD, false, INK_BODY);
@@ -767,7 +767,15 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         g.setGradientFill(bz); g.fillRoundedRectangle(r.reduced(1.6f), 7.0f);
         g.setColour(Colour(0x2effffff)); g.drawRoundedRectangle(r.reduced(1.6f), 7.0f, 0.8f);
         g.setColour(Colour(0xff020203)); g.fillRect(lcd.getBounds().toFloat().expanded(3.0f));
-        g.setColour(Colour(0x22ffffff)); g.drawRect(lcd.getBounds().toFloat().expanded(3.8f), 0.8f);
+        /* (the light that spills from the glass onto the black round it; the marks that lead down to the knobs) */
+        juce::Graphics::ScopedSaveState ss(g);
+        juce::Path in; in.addRoundedRectangle(r.reduced(1.6f), 7.0f); g.reduceClipRegion(in);
+        const auto glass = lcd.getBounds().toFloat();
+        for (int i = 1; i <= 9; i++) { g.setColour(Colour(0xffa8b0b8).withAlpha(0.010f)); g.fillRoundedRectangle(glass.expanded(2.0f + (float)i * 1.4f), 3.0f + (float)i); }
+        g.setColour(Colour(0xff020203)); g.fillRect(glass.expanded(1.6f));
+        const auto a = lcd.active() + glass.getPosition();
+        g.setColour(Colour(0xffb9b9b4).withAlpha(0.8f));
+        for (int i = 0; i < 8; i++) g.fillRect(a.getX() + a.getWidth() * ((float)i + 0.5f) / 8.0f - 0.8f, glass.getBottom() + 11.0f, 1.6f, r.getBottom() - glass.getBottom() - 13.0f);
     }
     /* the ribbon's channel (the strip itself is drawn as it is played) */
     dr_art::recess(g, ribbonR.at(k).expanded(8.0f, 6.0f), 12.0f, 4.0f);

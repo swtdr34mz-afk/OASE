@@ -288,8 +288,8 @@ void Palette::layout(float width, float height)
                     }
                 } else if (c.kind == 3) {
                     /* the display, centred in its band: the width there is, at the LCD's own proportions */
-                    float vw = cw - 60.0f, vh = vw * (float)Lcd::DH / (float)Lcd::DW;
-                    if (vh > rowH - 80.0f) { vh = rowH - 80.0f; vw = vh * (float)Lcd::DW / (float)Lcd::DH; }
+                    float vw = cw - 60.0f, vh = vw / Lcd::ASPECT;
+                    if (vh > rowH - 80.0f) { vh = rowH - 80.0f; vw = vh * Lcd::ASPECT; }
                     lcd.setBounds((int)std::lround(cx + cw * 0.5f - vw * 0.5f), (int)std::lround(y + 44.0f + (rowH - 44.0f - vh) * 0.5f), (int)vw, (int)vh);
                 } else if (c.kind == 2) {
                     auto s1 = std::make_unique<PSelect>(shell, c.p, c.l);
