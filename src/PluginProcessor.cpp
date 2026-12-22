@@ -113,8 +113,9 @@ static juce::File settingsFile()
 float DrProcessor::lastScale(bool compact)
 {
     if (auto xml = juce::XmlDocument::parse(settingsFile()))
-        return (float)juce::jlimit(0.15, 1.0, xml->getDoubleAttribute(compact ? "uiScaleCompact" : "uiScale", 1.0));
-    return 1.0f;   /* (never set: as large as the screen allows - the editor keeps it inside the screen) */
+        if (const double s = xml->getDoubleAttribute(compact ? "uiScaleCompact" : "uiScale", 0.0); s > 0.0)
+            return (float)juce::jlimit(0.15, 1.0, s);
+    return 0.0f;   /* (0: never set - the editor then takes 70 % of the screen at most) */
 }
 int DrProcessor::lastLayout()
 {
@@ -152,8 +153,8 @@ void DrProcessor::rememberUi(float s, float sc, int layout, int palette)
 {
     juce::XmlElement xml("OASESETTINGS");
     if (auto old = juce::XmlDocument::parse(settingsFile())) xml = *old;
-    xml.setAttribute("uiScale", (double)juce::jlimit(0.15f, 1.0f, s));
-    xml.setAttribute("uiScaleCompact", (double)juce::jlimit(0.15f, 1.0f, sc));
+    if (s > 0.0f) xml.setAttribute("uiScale", (double)juce::jlimit(0.15f, 1.0f, s));
+    if (sc > 0.0f) xml.setAttribute("uiScaleCompact", (double)juce::jlimit(0.15f, 1.0f, sc));
     xml.setAttribute("uiLayout", layout);
     xml.setAttribute("uiPalette", palette);
     settingsFile().getParentDirectory().createDirectory();
@@ -450,8 +451,8 @@ void DrProcessor::getStateInformation(juce::MemoryBlock &dest)
     xml->setAttribute("program", program);
     xml->setAttribute("hostProgram", hostProgram);
     xml->setAttribute("patchName", patchName(program));
-    xml->setAttribute("uiScale", (double)uiScale.load());
-    xml->setAttribute("uiScaleCompact", (double)uiScaleCompact.load());
+    if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
+    if (uiScaleCompact.load() > 0.0f) xml->setAttribute("uiScaleCompact", (double)uiScaleCompact.load());
     xml->setAttribute("uiLayout", uiLayout.load());
     xml->setAttribute("uiPalette", uiPalette.load());
     xml->setAttribute("uiFinish", uiFinish.load());
@@ -472,8 +473,8 @@ void DrProcessor::setStateInformation(const void *data, int size)
     if (savedName.isNotEmpty() && program >= DR_NPRESETS && patchName(program) != savedName)
         for (int i = DR_NPRESETS; i < numPatches(); i++)
             if (patchName(i) == savedName) { program = i; break; }
-    uiScale.store((float)juce::jlimit(0.15, 1.0, xml->getDoubleAttribute("uiScale", (double)lastScale(false))));
-    uiScaleCompact.store((float)juce::jlimit(0.15, 1.0, xml->getDoubleAttribute("uiScaleCompact", (double)lastScale(true))));
+    uiScale.store(xml->getDoubleAttribute("uiScale", 0.0) > 0.0 ? (float)juce::jlimit(0.15, 1.0, xml->getDoubleAttribute("uiScale")) : lastScale(false));
+    uiScaleCompact.store(xml->getDoubleAttribute("uiScaleCompact", 0.0) > 0.0 ? (float)juce::jlimit(0.15, 1.0, xml->getDoubleAttribute("uiScaleCompact")) : lastScale(true));
     uiLayout.store(1);
     uiPalette.store(juce::jlimit(0, 1, xml->getIntAttribute("uiPalette", lastPalette())));
     uiFinish.store(juce::jlimit(0, 1, xml->getIntAttribute("uiFinish", lastLook("uiFinish", 0))));
