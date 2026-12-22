@@ -229,7 +229,7 @@ static const Image &part(const juce::String &name, float pixels)
         if (im.isNull()) im = Image(Image::ARGB, 2, 2, true, SoftwareImageType());
         im = SoftwareImageType().convert(im.convertedToFormat(Image::ARGB));
         v.push_back(im);
-        while (v.back().getWidth() > 20) {
+        while (v.back().getWidth() > 20 && v.back().getHeight() > 8) {
             const Image src = v.back();
             const int w = src.getWidth() / 2, h = src.getHeight() / 2;
             Image half(Image::ARGB, w, h, true, SoftwareImageType());
@@ -313,33 +313,32 @@ void lamp(juce::Graphics &g, juce::Point<float> c, float on)
     g.setGradientFill(core); g.fillEllipse(c.x - 4.6f, c.y - 4.6f, 9.2f, 9.2f);
 }
 
-void ribbon(juce::Graphics &g, juce::Rectangle<float> r, float pos, bool touched)
+void ribbon(juce::Graphics &g, juce::Rectangle<float> r)
 {
-    g.setColour(Colour(0x60000000)); g.fillRoundedRectangle(r.expanded(6.0f, 5.0f).translated(-2.0f, 3.0f), 10.0f);
-    juce::ColourGradient ch(Colour(0xff3a3b3e), r.getX(), r.getY() - 5, Colour(0xff0d0d0e), r.getX(), r.getBottom() + 5, false);
-    g.setGradientFill(ch); g.fillRoundedRectangle(r.expanded(5.0f, 4.0f), 9.0f);
-    juce::ColourGradient rub(Colour(0xff26272a), r.getX(), r.getY(), Colour(0xff0b0b0c), r.getX(), r.getBottom(), false);
-    g.setGradientFill(rub); g.fillRoundedRectangle(r, 6.0f);
-    /* (its fine texture, a soft band of the lamp along its top) */
-    Rng rn(0xB1BBu);
-    for (int k = 0; k < (int)(r.getWidth() * 0.6f); k++) {
-        float x = r.getX() + rn.next() * r.getWidth(), y = r.getY() + rn.next() * r.getHeight();
-        g.setColour(Colour::greyLevel(0.3f + 0.2f * rn.next()).withAlpha(0.18f)); g.fillRect(x, y, 0.6f, 0.6f);
-    }
-    juce::ColourGradient sheen(Colour(0x22fff6ea), r.getX(), r.getY(), Colour(0x00fff6ea), r.getX(), r.getY() + r.getHeight() * 0.5f, false);
-    g.setGradientFill(sheen); g.fillRoundedRectangle(r, 6.0f);
-    /* the caps at its ends */
-    for (int s = 0; s < 2; s++) {
-        auto cap = juce::Rectangle<float>(s ? r.getRight() - 38.0f : r.getX() - 4.0f, r.getY() - 6.0f, 42.0f, r.getHeight() + 12.0f);
-        juce::ColourGradient cg(Colour(0xff2d2e31), cap.getX(), cap.getY(), Colour(0xff08080a), cap.getX(), cap.getBottom(), false);
-        g.setGradientFill(cg); g.fillRoundedRectangle(cap, 9.0f);
-        g.setColour(Colour(0x30ffffff)); g.drawRoundedRectangle(cap.reduced(0.5f), 9.0f, 0.8f);
-    }
-    if (touched) {
-        float x = r.getX() + 40.0f + (r.getWidth() - 80.0f) * pos;
-        juce::ColourGradient spot(Colour(0x40e8f0ff), x, r.getCentreY(), Colour(0x00e8f0ff), x + 30.0f, r.getCentreY(), true);
-        g.setGradientFill(spot); g.fillEllipse(x - 30.0f, r.getY(), 60.0f, r.getHeight());
-    }
+    /* (the picture: 1910 x 84 with 40 round it) */
+    const float k = r.getWidth() / 1910.0f;
+    const auto a = r.withSizeKeepingCentre(1990.0f * k, 164.0f * k);
+    const auto &im = part("ribbon", a.getWidth() * g.getInternalContext().getPhysicalPixelScaleFactor());
+    juce::Graphics::ScopedSaveState ss(g);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+    g.setOpacity(1.0f);
+    g.drawImage(im, a, juce::RectanglePlacement::stretchToFit);
+}
+
+void ribbonPress(juce::Graphics &g, juce::Point<float> c, float half, float strength)
+{
+    /* the taut strap gives way across its whole width: the slope behind the finger turned from the lamp, in shade, the
+       one before it turned to the lamp, lighter; both run out softly along the strap */
+    const float L = half * 3.2f;
+    const auto r = juce::Rectangle<float>(L * 2.0f, half * 2.0f - 1.0f).withCentre(c.translated(0.0f, -0.8f));
+    juce::ColourGradient sh(Colour(0x00000000), r.getX(), 0.0f, Colour(0x00000000), r.getRight(), 0.0f, false);
+    auto dark = [&](double at, float a) { sh.addColour(at, Colour(0xff000000).withAlpha(a * strength)); };
+    dark(0.12, 0.05f); dark(0.25, 0.22f); dark(0.37, 0.52f); dark(0.46, 0.74f); dark(0.51, 0.62f); dark(0.57, 0.26f); dark(0.63, 0.05f); dark(0.67, 0.0f);
+    g.setGradientFill(sh); g.fillRect(r);
+    juce::ColourGradient li(Colour(0x00fff4e4), r.getX(), 0.0f, Colour(0x00fff4e4), r.getRight(), 0.0f, false);
+    auto light = [&](double at, float a) { li.addColour(at, Colour(0xfffff4e4).withAlpha(a * strength)); };
+    light(0.53, 0.0f); light(0.58, 0.07f); light(0.64, 0.15f); light(0.70, 0.12f); light(0.80, 0.05f); light(0.90, 0.012f);
+    g.setGradientFill(li); g.fillRect(r);
 }
 
 } // namespace dr_art

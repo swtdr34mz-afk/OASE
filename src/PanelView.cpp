@@ -463,12 +463,13 @@ void PanelView::build()
         plaque = { { c, 975.0f }, { c, 975.0f } };       /* the maker's tag */
 
         /* the foot: the ribbon, long, and its HOLD; the brand at the right */
-        const R rib(48.0f, Y_FOOT + 104.0f, 1910.0f, 104.0f);
+        const R rib(44.0f, Y_FOOT + 118.0f, 1910.0f, 84.0f);
+        line(rib.getRight() - 20.0f, rib.getCentreY(), 2042.0f, rib.getCentreY(), 1.6f, INK_BODY);      /* (to its HOLD) */
         ribbonR = { rib, rib };
         auto *rb = new Ribbon(S, P_RIBBON);
         owned.emplace_back(rb); addAndMakeVisible(rb); controls.push_back(rb);
-        place(rb, rib.expanded(0, 6).toNearestInt());
-        tab(rib.getX() + 74, Y_FOOT + 54, "RIBBON", INK_TITLE);
+        place(rb, rib.toNearestInt());
+        tab(rib.getX() + 61, Y_FOOT + 62, "RIBBON", INK_TITLE);
         button("hold", 2042.0f, rib.getCentreY(), "hold", [rb] { rb->hold = !rb->hold; if (!rb->hold) rb->setValue(0.0f); }, [rb] { return rb->hold ? 1.0f : 0.0f; }, INK_BODY)->ledAt = { 0, -29 };
         brandR = { { 2262.0f, Y_FOOT + 26.0f, 610.0f, 236.0f }, { 2262.0f, Y_FOOT + 26.0f, 610.0f, 236.0f } };
     }
@@ -777,8 +778,8 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         g.setColour(Colour(0xffb9b9b4).withAlpha(0.8f));
         for (int i = 0; i < 8; i++) g.fillRect(a.getX() + a.getWidth() * ((float)i + 0.5f) / 8.0f - 0.8f, glass.getBottom() + 11.0f, 1.6f, r.getBottom() - glass.getBottom() - 13.0f);
     }
-    /* the ribbon's channel (the strip itself is drawn as it is played) */
-    dr_art::recess(g, ribbonR.at(k).expanded(8.0f, 6.0f), 12.0f, 4.0f);
+    /* the ribbon: a woven strap between its two holders, lying on the panel */
+    dr_art::ribbon(g, ribbonR.at(k));
     /* the maker's mark: printed straight on the metal in the panel's ink (black on the light one) */
     if (tag.isValid()) {
         float pw = 330.0f, ph = pw * (float)tag.getHeight() / (float)juce::jmax(1, tag.getWidth());

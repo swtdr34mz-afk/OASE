@@ -36,6 +36,7 @@ int main(int argc, char **argv)
         if (juce::SystemStats::getEnvironmentVariable("PAGE", "") == "matrix") shell.openPage(dr_ui::PG_MDST);
         if (auto pg = juce::SystemStats::getEnvironmentVariable("PAGE", ""); pg.containsOnly("0123456789") && pg.isNotEmpty()) shell.openPage((dr_ui::Page)pg.getIntValue());
         if (auto t = juce::SystemStats::getEnvironmentVariable("TOUCH", ""); t.isNotEmpty()) shell.touched(dr_param_find(t.toRawUTF8()));
+        if (juce::SystemStats::getEnvironmentVariable("RIBBON", "").isNotEmpty()) proc.setValue(P_RIBBON, juce::SystemStats::getEnvironmentVariable("RIBBON", "").getFloatValue());
         shell.panel.tick();
         shell.palette.tick();
         /* (FULL=1: the whole window, its ? and cup too) */

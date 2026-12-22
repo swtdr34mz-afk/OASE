@@ -8,6 +8,7 @@ the Discord post follow.
 - New front panel: every knob, key and LED is a real 3D model, rendered under one studio lamp, and the knobs really turn - flutes, shadow, both white dots [minor]
 - Everything on one grid: OSC and FILTER as clean ovals, the three envelopes side by side, VOICE in the dark strip at the left, the ribbon and the logo along the bottom
 - New lettering in capitals, larger and easier to read, on the panel and on the fader page; the display stays readable in a small window
+- The ribbon as a real one: a woven strap between two moulded holders; it gives way under the finger, and with HOLD you see where it was left
 - The display like the real ones of its time: 240 x 64 dots, tall narrow letters, PROG / NAME / STATUS over the program, the value of a knob just turned in large letters, and tabs along its foot that open PROG, MATRIX, ARP, LFO and FX with a click
 
 ## 1.5

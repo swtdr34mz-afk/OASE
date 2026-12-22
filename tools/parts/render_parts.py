@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """OASE's parts as real objects: modelled here, lit by one studio lamp at the upper left, rendered with Blender's Cycles.
-   pip install bpy;  python3 render_parts.py ../../res/parts [small|big|key|led|shadow ...]
+   pip install bpy;  python3 render_parts.py ../../res/parts [small|big|key|led|shadow|ribbon ...]
    Lengths are panel units. The camera looks down on the panel from the player's side, tilted a little (TILT), so that a
    knob shows the front of its body under the cap; the picture is stretched by 1/cos so that round stays round. The
    picture's middle is the middle of the part's foot; the shadows are pictures of their own, laid on the panel."""
 import bpy, math, sys, os, random
 from mathutils import Vector
-OUT = sys.argv[1]; WHAT = sys.argv[2:] or ["small", "big", "key", "led", "shadow"]
+OUT = sys.argv[1]; WHAT = sys.argv[2:] or ["small", "big", "key", "led", "shadow", "ribbon"]
 TILT = math.radians(15)
 PPU = float(os.environ.get("PPU", "0"))
 SAMPLES = int(os.environ.get("SAMPLES", "128"))
@@ -88,14 +88,14 @@ def table(s, catch):
     else: o.visible_camera = False
     return o
 
-def render(s, name):
+def render(s, name, edge=None):
     f = os.path.join(OUT, name + ".png"); s.render.filepath = f; bpy.ops.render.render(write_still=True)
     # upright again (1/cos), and the shadow's last breath fades out before the picture's edge: no box round a part
     import numpy as np
     from PIL import Image
     im = Image.open(f).convert("RGBA"); im = im.resize((im.size[0], round(im.size[1] / math.cos(TILT))), Image.LANCZOS)
-    a = np.asarray(im).astype(np.float32); h, w = a.shape[:2]; m = 0.10
-    ex = np.clip(np.minimum(np.arange(w) + 0.5, w - 0.5 - np.arange(w)) / (m * w), 0, 1); ey = np.clip(np.minimum(np.arange(h) + 0.5, h - 0.5 - np.arange(h)) / (m * h), 0, 1)
+    a = np.asarray(im).astype(np.float32); h, w = a.shape[:2]; mw, mh = (edge, edge) if edge else (0.10 * w, 0.10 * h)
+    ex = np.clip(np.minimum(np.arange(w) + 0.5, w - 0.5 - np.arange(w)) / mw, 0, 1); ey = np.clip(np.minimum(np.arange(h) + 0.5, h - 0.5 - np.arange(h)) / mh, 0, 1)
     e = ex[None, :] * ey[:, None]; e = e * e * (3 - 2 * e); al = a[..., 3] / 255
     al = np.where(al < 0.97, np.clip((al - 0.02) / 0.98, 0, 1) * e, al); a[..., 3] = al * 255; a[al <= 0] = 0
     Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8)).save(f)
@@ -156,6 +156,93 @@ def shadow(name, make, span, ppu):
         if q.type == "MESH" and not q.is_shadow_catcher: q.visible_camera = False
     camera(s, span, span, 0, 0, ppu); render(s, name)
 
+RW, RH = 1910.0, 84.0                    # the ribbon with its two holders; the picture has RM round it for the shadow
+RM = 40.0
+def heightfield(s, name, xs, ys, h, m, warp=None):
+    nx, ny = len(xs), len(ys)
+    v = [(x, y, h(x, y)) for y in ys for x in xs]; f = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(ny - 1) for i in range(nx - 1)]
+    rim = [i for i in range(nx)] + [j * nx + nx - 1 for j in range(1, ny)] + [(ny - 1) * nx + i for i in range(nx - 2, -1, -1)] + [j * nx for j in range(ny - 2, 0, -1)]
+    if warp: v = [(*warp(x, y), z) for x, y, z in v]
+    b = len(v); v += [(v[k][0], v[k][1], 0.0) for k in rim]; n = len(rim)
+    f += [(rim[k], b + k, b + (k + 1) % n, rim[(k + 1) % n]) for k in range(n)]
+    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); me.materials.append(m)
+    for q in me.polygons: q.use_smooth = True
+    me.update(); o = bpy.data.objects.new(name, me); s.collection.objects.link(o)
+    try: me.set_sharp_from_angle(angle=math.radians(50))
+    except Exception: pass
+    return o
+
+def webbing():
+    """black webbing: threads over and under each other, a fuzz on them, rubbed smooth where fingers slide"""
+    m = bpy.data.materials.new("web"); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links; p = N["Principled BSDF"]
+    p.inputs["Specular IOR Level"].default_value = 0.20; p.inputs["Sheen Weight"].default_value = 0.05; p.inputs["Sheen Roughness"].default_value = 0.45
+    t = N.new("ShaderNodeTexCoord"); x = N.new("ShaderNodeSeparateXYZ"); L.new(t.outputs["Object"], x.inputs[0])
+    def mth(op, a, b=None):
+        q = N.new("ShaderNodeMath"); q.operation = op
+        for k, c in enumerate((a, b)):
+            if c is None: continue
+            if isinstance(c, (int, float)): q.inputs[k].default_value = c
+            else: L.new(c, q.inputs[k])
+        return q.outputs[0]
+    u = mth("MULTIPLY", x.outputs[0], math.pi / 2.7); w = mth("MULTIPLY", x.outputs[1], math.pi / 2.2)
+    a = mth("MULTIPLY", mth("SINE", u), mth("SINE", w)); weave = mth("ADD", mth("MULTIPLY", a, 0.5), 0.5)
+    fz = N.new("ShaderNodeTexNoise"); fz.inputs["Scale"].default_value = 1.7; fz.inputs["Detail"].default_value = 5; L.new(t.outputs["Object"], fz.inputs["Vector"])
+    big = N.new("ShaderNodeTexNoise"); big.inputs["Scale"].default_value = 0.012; big.inputs["Detail"].default_value = 4; L.new(t.outputs["Object"], big.inputs["Vector"])
+    h = mth("ADD", mth("MULTIPLY", weave, 0.75), mth("MULTIPLY", fz.outputs[0], 0.7))
+    b = N.new("ShaderNodeBump"); b.inputs["Strength"].default_value = 0.75; b.inputs["Distance"].default_value = 0.55; L.new(h, b.inputs["Height"]); L.new(b.outputs[0], p.inputs["Normal"])
+    # (its middle rubbed: a little lighter and smoother, unevenly along its length)
+    mid = mth("MAXIMUM", mth("SUBTRACT", 1.0, mth("POWER", mth("DIVIDE", mth("ABSOLUTE", x.outputs[1]), 22.0), 2.0)), 0.0)
+    rub = mth("MULTIPLY", mid, mth("MULTIPLY", big.outputs[0], 1.3))
+    c = N.new("ShaderNodeMix"); c.data_type = "RGBA"; c.inputs[6].default_value = (0.0048, 0.0048, 0.0054, 1); c.inputs[7].default_value = (0.0135, 0.0133, 0.0135, 1)
+    L.new(mth("ADD", mth("MULTIPLY", weave, 0.35), mth("MULTIPLY", rub, 0.65)), c.inputs[0]); L.new(c.outputs[2], p.inputs["Base Color"])
+    L.new(mth("SUBTRACT", 0.78, mth("MULTIPLY", rub, 0.26)), p.inputs["Roughness"])
+    return m
+
+def ribbon(ppu):
+    s = reset(); s.cycles.seed = 3
+    for o in list(s.collection.objects): bpy.data.objects.remove(o)
+    def area(loc, size, power, col, sy=None):                # (the same lamp, far enough away to light all of its length)
+        l = bpy.data.lights.new("a", "AREA"); l.energy = power; l.size = size; l.color = col
+        if sy: l.shape = "RECTANGLE"; l.size_y = sy; l.use_shadow = False      # (the room in front: a glint, no shadow of its own)
+        o = bpy.data.objects.new("a", l); s.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    k = 9.0
+    area((-215 * k, 245 * k, 420 * k), 190 * k, 3.0e6 * k * k, (1.0, 0.985, 0.96)); area((60 * k, -420 * k, 260 * k), 420 * k, 5.0e5 * k * k, (0.93, 0.96, 1.0), 60 * k)
+    bpy.ops.mesh.primitive_plane_add(size=6000); o = bpy.context.object; o.is_shadow_catcher = True; o.data.materials.append(mat("panel", (0.42, 0.43, 0.43), 0.5))
+    BW, sh = 158.0, 29.0                                     # a holder's length, half the strap's width
+    rnd = random.Random(5); wob = [(rnd.uniform(0.004, 0.02), rnd.uniform(0, 6.3), rnd.uniform(0.1, 0.35)) for _ in range(5)]
+    def strap(x, y):
+        e = sh - abs(y); r = 2.2
+        z = 6.0 + sum(a * math.sin(f * x + q) for f, q, a in wob) + 0.5 * (1 - (y / sh) ** 2)
+        if e < r: z -= r - math.sqrt(max(0.0, r * r - (r - e) ** 2))
+        if 3.4 < e < 5.4: z -= 0.45 * math.sin((e - 3.4) / 2.0 * math.pi)      # (the groove beside its woven edge)
+        return z
+    ys = sorted(set([sh * math.sin(i / 44 * math.pi / 2) for i in range(-44, 45)] + [q * (sh - e) for q in (-1, 1) for e in (3.4, 3.9, 4.4, 4.9, 5.4)]))
+    X = RW / 2 - 30; heightfield(s, "strap", [-X + 2 * X * i / 1400 for i in range(1401)], ys, strap, webbing())
+    plastic = mat("holder", (0.0035, 0.0035, 0.0040), 0.42, 0.0, 0.30, bump=0.10, bscale=1.9, rvar=0.05)
+    hb = RH / 2
+    def holder(u, y):
+        """u: from its outer end (0) to the strap's side (BW); a domed body, a scoop let down to the strap in a curve"""
+        q = y / hb; top = 15.5 + 4.5 * (1 - q * q)
+        e = min(u, BW - u, hb - abs(y)); r = 4.5
+        arc = BW - 14.0 - 32.0 * math.sqrt(max(0.0, 1 - (q * 0.97) ** 2))
+        t = min(1.0, max(0.0, (u - arc) / 13.0)); t = t * t * (3 - 2 * t)
+        floor = 3.2 if abs(y) < sh + 1.2 else 3.2 + 6.3 * min(1.0, (abs(y) - sh - 1.2) / 2.5)
+        z = top + (floor - top) * t
+        cor = math.hypot(max(0.0, r - min(u, BW - u)), max(0.0, r - (hb - abs(y)))) if min(u, BW - u) < r and hb - abs(y) < r else r - e
+        if cor > 0: z = min(z, max(0.2, z - r * 0.8 + 0.8 * math.sqrt(max(0.0, r * r - min(cor, r) ** 2))))
+        return z
+    def corner(u, y, r=5.0):                                 # (its corners rounded: what lies beyond the arc is drawn in to it)
+        cx = r if u < r else BW - r if u > BW - r else None; cy = hb - r if y > hb - r else r - hb if y < r - hb else None
+        if cx is None or cy is None: return u, y
+        dx, dy = u - cx, y - cy; m = max(abs(dx), abs(dy)); d = math.hypot(dx, dy)
+        return (u, y) if d < 1e-6 else (cx + dx * m / d, cy + dy * m / d)
+    us = [BW * i / 316 for i in range(317)]; vs = [hb * i / 90 for i in range(-90, 91)]
+    for side in (-1, 1):
+        o = heightfield(s, "holder", us, vs, holder, plastic, corner)
+        if side < 0: o.location.x = -RW / 2
+        else: o.location.x = RW / 2; o.rotation_euler[2] = math.pi
+    camera(s, RW + 2 * RM, RH + 2 * RM, 0, 0, ppu); render(s, "ribbon", RM * 0.6 * ppu)
+
 S = (30.0, 33.0, 0.56); B = (60.0, 58.0, 0.565)
 if "small" in WHAT:
     for i in range(STEPS): knob(f"small{i}", *S, PPU or 3.2, i)
@@ -165,6 +252,7 @@ if "key" in WHAT:
     key("key", (0.0055, 0.0055, 0.006), PPU or 4); key("keygrey", (0.085, 0.088, 0.094), PPU or 4); key("keyred", (0.30, 0.010, 0.008), PPU or 4)
 if "led" in WHAT:
     led("led0", False, PPU or 7); led("led1", True, PPU or 7)
+if "ribbon" in WHAT: ribbon(PPU or 2.0)
 if "shadow" in WHAT:
     shadow("shsmall", lambda s: fluted(s, S[0], S[1], knob_mats(), 0, S[2]), S[0] * 6.4, PPU or 1.2)
     shadow("shbig", lambda s: fluted(s, B[0], B[1], knob_mats(), 0, B[2]), B[0] * 6.0, PPU or 0.8)

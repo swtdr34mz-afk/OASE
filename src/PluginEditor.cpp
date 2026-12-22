@@ -234,10 +234,16 @@ void LedList::mouseDown(const juce::MouseEvent &e)
 }
 
 /* ------------------------------------------------------------------------------------ ribbon --- */
-void Ribbon::paint(juce::Graphics &g) { dr_art::ribbon(g, getLocalBounds().toFloat().reduced(8.0f, 10.0f), norm(), touching || norm() > 0.002f); }
+/* (the strap and its holders lie on the panel, in its picture: here only where a finger presses it) */
+void Ribbon::paint(juce::Graphics &g)
+{
+    if (!touching && norm() <= 0.002f) return;
+    const auto r = getLocalBounds().toFloat().reduced(dr_art::RIBBON_END, 0.0f);
+    dr_art::ribbonPress(g, { r.getX() + r.getWidth() * norm(), r.getCentreY() }, dr_art::RIBBON_HALF, touching ? 1.0f : 0.75f);
+}
 void Ribbon::at(const juce::MouseEvent &e)
 {
-    auto r = getLocalBounds().toFloat().reduced(48.0f, 0.0f);
+    auto r = getLocalBounds().toFloat().reduced(dr_art::RIBBON_END, 0.0f);
     setNorm(((float)e.x - r.getX()) / r.getWidth());
 }
 void Ribbon::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; touching = true; begin(); at(e); }

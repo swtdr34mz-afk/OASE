@@ -35,7 +35,10 @@ void knobShadow(juce::Graphics &g, juce::Point<float> c, float r, bool big, floa
 void keyCap(juce::Graphics &g, juce::Point<float> c, float r, bool down, int colour, juce::uint32 seed, float wear);   /* 0 black, 1 grey, 2 red */
 void keyShadow(juce::Graphics &g, juce::Point<float> c, float r, float alpha);
 void lamp(juce::Graphics &g, juce::Point<float> c, float on);                                      /* a key's LED */
-void ribbon(juce::Graphics &g, juce::Rectangle<float> r, float pos, bool touched);
+/* the ribbon: a woven strap between two holders, with its shadow (r: from holder to holder); a finger's press on it */
+void ribbon(juce::Graphics &g, juce::Rectangle<float> r);
+void ribbonPress(juce::Graphics &g, juce::Point<float> c, float half, float strength);
+constexpr float RIBBON_END = 158.0f, RIBBON_HALF = 29.0f;      /* a holder's length; half the strap's width */
 void releaseMaterialCaches();
 
 void screw(juce::Graphics &g, juce::Point<float> c, float r, juce::uint32 seed, bool black = true);
