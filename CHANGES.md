@@ -5,6 +5,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+
+## 1.7
 - The built-in manual (?) and the tooltips speak of the new panel <!-- no-announce -->
 
 ## 1.6
