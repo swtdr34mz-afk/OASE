@@ -54,7 +54,7 @@ static float usageOf(const juce::String &what)
         { "sub 1", 0.2f }, { "sub 2", 0.1f }, { "soft", 0.45f },
         /* keys */
         { "saw", 0.6f }, { "sqr", 0.45f }, { "tri", 0.25f }, { "sine", 0.2f }, { "sync", 0.3f }, { "global", 0.4f }, { "matrix", 0.35f },
-        { "dec", 0.8f }, { "inc", 0.9f }, { "store", 0.25f }, { "compare", 0.15f }, { "arp", 0.45f }, { "hold", 0.2f }, { "view", 0.3f },
+        { "prev", 0.8f }, { "next", 0.9f }, { "store", 0.25f }, { "comp", 0.15f }, { "arp", 0.45f }, { "hold", 0.2f }, { "view", 0.3f },
         { "fx on", 0.2f }, { "reverb", 0.4f }, { "delay fx", 0.35f }, { "chorus", 0.3f }, { "loop", 0.15f }, { "f2 input", 0.3f },
     };
     for (auto &u : U) if (what.equalsIgnoreCase(u.first)) return u.second;
@@ -293,10 +293,10 @@ void PanelView::build()
         auto *ph = button("phone", kx, ky, "phone", {}, [&S] { return S.proc.remote.isEnabled() ? 1.0f : 0.0f; }, INK_SLAB);
         ph->onPress = [&S, ph] { S.proc.remote.showPanel(*ph); };
         ph->ledAt = { 0, -29 };
-        button("faders", kx + ks, ky, "fader", [&S] { S.setPalette(true); }, [] { return 0.0f; }, INK_SLAB)->ledAt = {};
-        button("finish", kx + ks * 2, ky, "dark", [&S] { S.setFinish(S.finish() ? 0 : 1); }, [&S] { return S.finish() ? 1.0f : 0.0f; }, INK_SLAB)->ledAt = { 0, -29 };
+        button("fader", kx + ks, ky, "fader", [&S] { S.setPalette(true); }, [] { return 0.0f; }, INK_SLAB)->ledAt = {};
+        button("dark", kx + ks * 2, ky, "dark", [&S] { S.setFinish(S.finish() ? 0 : 1); }, [&S] { return S.finish() ? 1.0f : 0.0f; }, INK_SLAB)->ledAt = { 0, -29 };
         button("lcd", kx + ks * 3, ky, "lcd", [&S, &P] { S.setLcd(P.uiLcd.load() ? 0 : 1); }, [&P] { return P.uiLcd.load() ? 1.0f : 0.0f; }, INK_SLAB)->ledAt = { 0, -29 };
-        button("tint", kx + ks * 4, ky, "color", [&S, &P] { S.setTint(P.uiTint.load() ? 0 : 1); }, [&P] { return P.uiTint.load() ? 1.0f : 0.0f; }, INK_SLAB)->ledAt = { 0, -29 };
+        button("color", kx + ks * 4, ky, "color", [&S, &P] { S.setTint(P.uiTint.load() ? 0 : 1); }, [&P] { return P.uiTint.load() ? 1.0f : 0.0f; }, INK_SLAB)->ledAt = { 0, -29 };
         rule(170);
 
         /* CLOCK: the tempo, the arpeggiator */
@@ -455,9 +455,9 @@ void PanelView::build()
         grey(button("global", k0, by, "global", [&S] { S.openPage(PG_GLOBAL); }, isPage(PG_GLOBAL), INK_BODY))->ledAt = { 0, -29 };
         grey(button("matrix", k0 + kstep, by, "matrix", [&S] { S.openPage(S.page == PG_MSRC ? PG_MDST : S.page == PG_MDST ? PG_MAMT : PG_MSRC); },
                [&S] { return S.page >= PG_MSRC && S.page <= PG_MAMT ? 1.0f : 0.0f; }, INK_BODY))->ledAt = { 0, -29 };
-        button("dec", k0 + kstep * 2, by, "prev", [&S] { S.stepPatch(-1); }, [] { return 0.0f; }, INK_BODY)->ledAt = {};
-        button("inc", k0 + kstep * 3, by, "next", [&S] { S.stepPatch(1); }, [] { return 0.0f; }, INK_BODY)->ledAt = {};
-        button("compare", k0 + kstep * 4, by, "comp", [&S, &P] { P.toggleCompare(); S.lastTouched = -1; }, [&P] { return P.comparing ? 1.0f : 0.0f; }, INK_BODY)->ledAt = { 0, -29 };
+        button("prev", k0 + kstep * 2, by, "prev", [&S] { S.stepPatch(-1); }, [] { return 0.0f; }, INK_BODY)->ledAt = {};
+        button("next", k0 + kstep * 3, by, "next", [&S] { S.stepPatch(1); }, [] { return 0.0f; }, INK_BODY)->ledAt = {};
+        button("comp", k0 + kstep * 4, by, "comp", [&S, &P] { P.toggleCompare(); S.lastTouched = -1; }, [&P] { return P.comparing ? 1.0f : 0.0f; }, INK_BODY)->ledAt = { 0, -29 };
         auto *st = button("store", k0 + kstep * 5, by, "store", [&S] { S.startWrite(); }, [] { return 0.0f; }, INK_BODY);
         st->red = true; st->ledAt = {};
         plaque = { { c, 975.0f }, { c, 975.0f } };       /* the maker's tag */

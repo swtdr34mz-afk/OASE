@@ -5,6 +5,7 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- The built-in manual (?) and the tooltips speak of the new panel <!-- no-announce -->
 
 ## 1.6
 - New front panel: every knob, key and LED is a real 3D model, rendered under one studio lamp, and the knobs really turn - flutes, shadow, both white dots
