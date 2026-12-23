@@ -17,6 +17,7 @@
 #include <cmath>
 #include <map>
 #include <thread>
+#include "../common/SwtdPicture.h"
 
 using juce::Colour;
 using juce::Image;
@@ -65,7 +66,7 @@ Image coat(int w, int h, float scale, int finish, juce::uint32 seed, Light L, co
     const int fullW = w, fullH = h;
     if (!part.isEmpty()) { w = (int)std::ceil(part.getWidth()); h = (int)std::ceil(part.getHeight()); }
     const int W = juce::jmax(1, (int)std::lround((float)w * scale)), H = juce::jmax(1, (int)std::lround((float)h * scale));
-    Image img(Image::RGB, W, H, false);
+    Image img = swtd::picture(Image::RGB, W, H, false);
     const bool dark = finish == 1;
     const Colour base = dark ? Colour(0xff26272b) : Colour(0xffcac8c2);
     const float br = base.getFloatRed() * 255, bg = base.getFloatGreen() * 255, bb = base.getFloatBlue() * 255;
@@ -225,7 +226,7 @@ static const Image &part(const juce::String &name, float pixels)
     if (v.empty()) {
         int n = 0;
         const char *d = BinaryData::getNamedResource((name + "_png").toRawUTF8(), n);
-        Image im = d != nullptr ? ImageFileFormat::loadFrom(d, (size_t)n) : Image();
+        Image im = d != nullptr ? swtd::soft(ImageFileFormat::loadFrom(d, (size_t)n)) : Image();
         if (im.isNull()) im = Image(Image::ARGB, 2, 2, true, SoftwareImageType());
         im = SoftwareImageType().convert(im.convertedToFormat(Image::ARGB));
         v.push_back(im);

@@ -5,6 +5,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+- Windows: less CPU load while knobs move or are automated with the window open <!-- no-announce -->
+- Resizing the window is smoother: the panel is stretched while you drag and drawn sharp once it stands still <!-- no-announce -->
 
 ## 1.7
 - The built-in manual (?) and the tooltips speak of the new panel <!-- no-announce -->
