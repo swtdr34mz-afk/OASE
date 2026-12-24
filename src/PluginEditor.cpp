@@ -773,8 +773,10 @@ void Shell::choosePatch(juce::Component *near)
             vm.addItem(900100 + k, k == 0 ? juce::String("OFF") : juce::String(k * 25) + " %", true, std::abs(vcur - (float)(k * 25)) < 12.5f);
         m.addSubMenu("VCM (each voice its own character)", vm);
     }
+    proc.mpeSlide.addTo(m, 900200, true);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(near), [self](int r) {
         if (self == nullptr || r <= 0) return;
+        if (self->proc.mpeSlide.handle(r, 900200)) return;
         if (r >= 900100 && r <= 900104) {
             if (auto *vp = self->proc.apvts.getParameter("vcm")) vp->setValueNotifyingHost(vp->convertTo0to1((float)((r - 900100) * 25)));
             return;

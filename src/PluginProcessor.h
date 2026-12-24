@@ -7,6 +7,7 @@
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
+#include "../common/SwtdSlide.h"
 #include "../common/SwtdGlide.h"
 #include "dr.h"
 #include "SwtdMidiLearn.h"
@@ -107,6 +108,7 @@ public:
 
 private:
     dr_t *engine = nullptr;
+    swtd::MpeSlide mpeSlide;                     /* MPE slide: UP ONLY / AROUND KNOB / OFF, its depth (saved with the project) */
     std::vector<juce::RangedAudioParameter *> params;
     std::vector<std::atomic<float> *> raw;
     float sent[DR_NPARAM];
