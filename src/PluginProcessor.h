@@ -7,6 +7,7 @@
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
+#include "../common/SwtdSlide.h"
 #include "../common/SwtdGlide.h"
 #include "dr.h"
 #include "SwtdMidiLearn.h"
@@ -16,6 +17,7 @@
 class DrProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
 {
 public:
+    swtd::MpeSlide mpeSlide;                     /* MPE slide: UP ONLY / AROUND KNOB / OFF, its depth (saved with the project) */
     std::shared_ptr<void> uiKeep;   /* (the editor's drawn parts, see createEditor) */
 private:
 public:

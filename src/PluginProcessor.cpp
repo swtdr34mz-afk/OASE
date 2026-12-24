@@ -245,7 +245,7 @@ void DrProcessor::handleMidi(const juce::MidiMessage &m)
         if (member) dr_ch_pressure(engine, chn, p); else { dr_pressure(engine, p); pressShown.store(p); }
     } else if (m.isController()) {
         int cc = m.getControllerNumber(), v = m.getControllerValue();
-        if (cc == 74 && member) dr_ch_slide(engine, chn, (float)v / 127.0f);
+        if (cc == 74 && member) dr_ch_slide(engine, chn, mpeSlide.map((float)v / 127.0f));
         else if (cc == 1) { dr_modwheel(engine, (float)v / 127.0f); wheelShown.store((float)v / 127.0f); }
         else if (cc == 64) dr_sustain(engine, v >= 64);
         else if (cc == 74) dr_brightness(engine, (float)v / 127.0f);   /* (around the cutoff knobs: never holds them) */
@@ -452,6 +452,7 @@ int DrProcessor::savePreset(const juce::String &name)
 void DrProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto state = apvts.copyState();
+    mpeSlide.save(state);
     midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
@@ -487,6 +488,7 @@ void DrProcessor::setStateInformation(const void *data, int size)
     uiLcd.store(juce::jlimit(0, 1, xml->getIntAttribute("uiLcd", lastLook("uiLcd", 0))));
     uiTint.store(juce::jlimit(0, 1, xml->getIntAttribute("uiTint", lastLook("uiTint", 0))));
     auto mlState = juce::ValueTree::fromXml(*xml);
+    mpeSlide.load(mlState);
     midiLearn.load(mlState, *this);
     apvts.replaceState(mlState);
     comparing = false;
