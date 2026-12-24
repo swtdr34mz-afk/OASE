@@ -172,6 +172,7 @@ bool DrProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
 void DrProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     const juce::ScopedLock sl(stateLock);
+    glide.prepare(sampleRate, params);
     scratch.assign((size_t)juce::jmax(samplesPerBlock, 4096), 0.0f);
     dr_set_rate(engine, (float)sampleRate);
     for (int i = 0; i < DR_NPARAM; i++) sent[i] = -1.0f;
@@ -183,8 +184,9 @@ void DrProcessor::sendParams(bool all)
 {
     for (int i = 0; i < DR_NPARAM; i++) {
         float v = raw[(size_t)i]->load();
-        if (all || v != sent[i]) { dr_param(engine, i, v); sent[i] = v; }
+        if (all || v != sent[i]) { if (!glide.to(i, v, all)) dr_param(engine, i, v); sent[i] = v; }
     }
+    glide.settle([&](int i, float v) { dr_param(engine, i, v); });
 }
 
 void DrProcessor::setValue(int i, float v)
@@ -287,12 +289,16 @@ void DrProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
     float *r = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
     if (!r) { if (scratch.size() < (size_t)n) scratch.resize((size_t)n); r = scratch.data(); }
     int pos = 0;
+    auto render = [&](int from, int len) {
+        glide.render(len, [&](int i, float v) { dr_param(engine, i, v); },
+                     [&](int at, int k) { dr_render(engine, l + from + at, r + from + at, k); });
+    };
     for (const auto meta : midi) {
         int at = juce::jlimit(0, n, meta.samplePosition);
-        if (at > pos) { dr_render(engine, l + pos, r + pos, at - pos); pos = at; }
+        if (at > pos) { render(pos, at - pos); pos = at; }
         handleMidi(meta.getMessage());
     }
-    if (pos < n) dr_render(engine, l + pos, r + pos, n - pos);
+    if (pos < n) render(pos, n - pos);
     if (buffer.getNumChannels() == 1) for (int i = 0; i < n; i++) l[i] = 0.5f * (l[i] + r[i]);
     for (int c = 2; c < buffer.getNumChannels(); c++) buffer.clear(c, 0, n);
     meter.store(dr_level(engine));
