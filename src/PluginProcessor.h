@@ -17,6 +17,7 @@
 class DrProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
 {
 public:
+    swtd::MpeSlide mpeSlide;                     /* MPE slide: UP ONLY / AROUND KNOB / OFF, its depth (saved with the project) */
     std::shared_ptr<void> uiKeep;   /* (the editor's drawn parts, see createEditor) */
 private:
 public:
@@ -108,7 +109,6 @@ public:
 
 private:
     dr_t *engine = nullptr;
-    swtd::MpeSlide mpeSlide;                     /* MPE slide: UP ONLY / AROUND KNOB / OFF, its depth (saved with the project) */
     std::vector<juce::RangedAudioParameter *> params;
     std::vector<std::atomic<float> *> raw;
     float sent[DR_NPARAM];
