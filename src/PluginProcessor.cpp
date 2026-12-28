@@ -6,6 +6,11 @@
 #include "SwtdWelcome.h"
 #include <cmath>
 #include "SwtdFolder.h"
+#include "../common/SwtdReachXml.h"
+#include "../dsp/EnvReach.h"
+
+/* the ENV AMOUNT knobs: a project or a preset from before their longer reach is converted when it is read */
+static bool isEnvAmount(const juce::String &id) { return id == "f1_env" || id == "f2_env"; }
 
 /* ------------------------------------------------------------------------------- parameters --- */
 juce::String drValueText(int i, float v)
@@ -396,6 +401,7 @@ void DrProcessor::keepLegacyBank()
         juce::XmlElement xml("OASEPROGRAM");
         xml.setAttribute("name", juce::String(DR_LEGACY[k].name));
         xml.setAttribute("version", 1);
+        swtd::reach::mark(xml);
         for (int i = 0; i < P_INSTRUMENT; i++) xml.setAttribute(dr_param_info(i)->id, (double)v[(size_t)i]);
         auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(DR_LEGACY[k].name) + ".slova");
         if (!f.existsAsFile())
@@ -412,7 +418,7 @@ void DrProcessor::loadUserPresets()
     std::vector<float> def((size_t)DR_NPARAM);
     dr_preset_values(0, def.data());
     for (auto &f : files)
-        if (auto xml = juce::XmlDocument::parse(f)) {
+        if (auto xml = swtd::reach::upgraded(juce::XmlDocument::parse(f), ENV_REACH, isEnvAmount)) {
             if (!xml->hasTagName("OASEPROGRAM")) continue;
             UserPreset u;
             u.name = xml->getStringAttribute("name", f.getFileNameWithoutExtension());
@@ -432,6 +438,7 @@ int DrProcessor::savePreset(const juce::String &name)
     juce::XmlElement xml("OASEPROGRAM");
     xml.setAttribute("name", clean);
     xml.setAttribute("version", 1);
+    swtd::reach::mark(xml);
     for (int i = 0; i < P_INSTRUMENT; i++) xml.setAttribute(dr_param_info(i)->id, (double)value(i));
     auto folder = presetFolder();
     folder.createDirectory();
@@ -465,12 +472,13 @@ void DrProcessor::getStateInformation(juce::MemoryBlock &dest)
     xml->setAttribute("uiFinish", uiFinish.load());
     xml->setAttribute("uiLcd", uiLcd.load());
     xml->setAttribute("uiTint", uiTint.load());
+    swtd::reach::mark(*xml);
     copyXmlToBinary(*xml, dest);
 }
 
 void DrProcessor::setStateInformation(const void *data, int size)
 {
-    std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
+    std::unique_ptr<juce::XmlElement> xml(swtd::reach::upgraded(getXmlFromBinary(data, size), ENV_REACH, isEnvAmount));
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     program = juce::jlimit(0, numPatches() - 1, xml->getIntAttribute("program", 1));
     hostProgram = juce::jlimit(0, DR_NPRESETS - 1, xml->getIntAttribute("hostProgram", program < DR_NPRESETS ? program : 0));

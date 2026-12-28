@@ -7,6 +7,7 @@
  * Each voice is a little its own, as on an analog instrument: its oscillators a hair off and drifting slowly, its
  * filters a touch higher or lower. */
 #include "dr.h"
+#include "EnvReach.h"
 #include "fx.h"
 #include "swtd_vcm.h"
 #include <math.h>
@@ -491,8 +492,8 @@ static void voice_render(dr_t *s, voice_t *v, float *l, float *r, int n)
     /* ------------------------------------------------ the filters */
     const float key = v->pitch - 60.0f;
     const float common = (s->bright - 0.5f) * 72.0f + (mpe ? (v->mslide - 0.5f) * 72.0f : 0.0f) + md[MD_FILTERS] * 96.0f + v->cutoff_off;
-    float c1 = 16.0f + 120.0f * u(s, P_F1_FREQ) + sgnsq(bp(s, P_F1_ENV)) * 100.0f * e2 + u(s, P_F1_KEY) * 2.0f * key * 0.5f + common + md[MD_F1_FREQ] * 96.0f + vk->cutoff * 12.0f;
-    float c2 = 16.0f + 120.0f * u(s, P_F2_FREQ) + sgnsq(bp(s, P_F2_ENV)) * 100.0f * e2 + u(s, P_F2_KEY) * 2.0f * key * 0.5f + common + md[MD_F2_FREQ] * 96.0f + vk->cutoff2 * 12.0f;
+    float c1 = 16.0f + 120.0f * u(s, P_F1_FREQ) + (sgnsq(bp(s, P_F1_ENV)) * 100.0f + swtd_reach_more(&ENV_REACH, u(s, P_F1_ENV))) * e2 + u(s, P_F1_KEY) * 2.0f * key * 0.5f + common + md[MD_F1_FREQ] * 96.0f + vk->cutoff * 12.0f;
+    float c2 = 16.0f + 120.0f * u(s, P_F2_FREQ) + (sgnsq(bp(s, P_F2_ENV)) * 100.0f + swtd_reach_more(&ENV_REACH, u(s, P_F2_ENV))) * e2 + u(s, P_F2_KEY) * 2.0f * key * 0.5f + common + md[MD_F2_FREQ] * 96.0f + vk->cutoff2 * 12.0f;
     svf_c F1; ladder_c F2;
     svf_coef(&F1, n2f(c1), clampf(u(s, P_F1_RES) + md[MD_F1_RES] + vk->reso, 0.0f, 1.0f), sr);
     ladder_coef(&F2, n2f(c2), clampf(u(s, P_F2_RES) + md[MD_F2_RES] + vk->reso, 0.0f, 1.0f), sr);
