@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (OASE) */
 /* Made by tools/make_presets.py - not to be edited by hand. */
 #include "presets.h"
+#include "EnvReach.h"
 #include <string.h>
 
 typedef struct { const char *id; float v; } kv_t;
@@ -914,6 +915,9 @@ void dr_legacy_values(int i, float *v)
     for (int p = 0; p < DR_NPARAM; p++) v[p] = dr_param_info(p)->def;
     if (i < 0 || i >= DR_NLEGACY) return;
     for (const kv_t *k = ALL[i]; k->id; k++) { int p = dr_param_find(k->id); if (p >= 0) v[p] = k->v; }
+    /* (made with the envelope's shorter reach: the same sound on the longer one) */
+    v[P_F1_ENV] = swtd_reach_upgrade(&ENV_REACH, v[P_F1_ENV]);
+    v[P_F2_ENV] = swtd_reach_upgrade(&ENV_REACH, v[P_F2_ENV]);
 }
 
 /* the factory: the INIT PATCH and three SIGNATURE sounds to learn from (CARAVAN AT DUSK pad, OASIS BRASS poly, DUNE BASS bass) -
