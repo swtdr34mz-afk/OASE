@@ -240,7 +240,7 @@ void DrProcessor::handleMidi(const juce::MidiMessage &m)
     /* MPE: a note's own channel (2..16) carries its own bend, pressure and slide */
     const bool member = (value(P_MPE) > 0.5f || mpeAuto) && chn >= 2;
     if (m.isNoteOn()) { dr_note_on_ch(engine, chn, m.getNoteNumber(), m.getFloatVelocity()); keyDown[m.getNoteNumber() & 127].store(true); midiActivity.store(1); }
-    else if (m.isNoteOff()) { dr_note_off_ch(engine, chn, m.getNoteNumber()); keyDown[m.getNoteNumber() & 127].store(false); }
+    else if (m.isNoteOff()) { dr_note_off_any(engine, chn, m.getNoteNumber(), value(P_MPE) > 0.5f || mpeAuto); keyDown[m.getNoteNumber() & 127].store(false); }
     else if (m.isPitchWheel()) {
         float b = (float)(m.getPitchWheelValue() - 8192) / 8192.0f;
         if (member) { static const float RANGE[3] = { 12.0f, 24.0f, 48.0f }; dr_ch_bend(engine, chn, b * RANGE[juce::jlimit(0, 2, (value(P_MPE) > 0.5f ? (int)std::lround(value(P_MPE_RANGE)) : 2))]); }
@@ -254,6 +254,7 @@ void DrProcessor::handleMidi(const juce::MidiMessage &m)
         else if (cc == 1) { dr_modwheel(engine, (float)v / 127.0f); wheelShown.store((float)v / 127.0f); }
         else if (cc == 64) dr_sustain(engine, v >= 64);
         else if (cc == 74) dr_brightness(engine, (float)v / 127.0f);   /* (around the cutoff knobs: never holds them) */
+        else if (cc == 121) dr_sustain(engine, 0);   /* (all controllers back: the pedal is up) */
         else if (cc == 120 || cc == 123) { dr_all_off(engine); for (auto &k : keyDown) k.store(false); }
     } else if (m.isAllNotesOff()) dr_all_off(engine);
 }

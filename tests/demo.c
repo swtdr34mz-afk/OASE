@@ -290,5 +290,24 @@ int main(int argc, char **argv)
             CHECK(a <= b * 2.0 + 1e-4, "%s", what);
         }
     }
+    /* a note-off on another channel than the note-on, a note begun on two channels: no note rings on; with MPE the same
+     * key on two channels stays two notes */
+    {
+        static float cl[256], cr[256];
+        for (int t = 0; t < 4; t++) {
+            dr_t *w = dr_new(SR); load(w, 0);
+            dr_note_on_ch(w, t == 0 ? 5 : t == 3 ? 2 : 1, 60, 0.8f);
+            if (t == 1 || t == 3) dr_note_on_ch(w, t == 3 ? 3 : 2, 60, 0.8f);
+            for (int i = 0; i < 100; i++) dr_render(w, cl, cr, 256);
+            dr_note_off_any(w, t == 3 ? 3 : t == 2 ? 7 : 1, 60, t >= 2);
+            for (int i = 0; i < 4000; i++) dr_render(w, cl, cr, 256);
+            const int left = dr_active(w), okc = t == 3 ? left > 0 : left == 0;
+            char what[120];
+            snprintf(what, sizeof what, "note-off on another channel, case %d: %d voices left", t, left);
+            printf("  %s\n", what);
+            CHECK(okc, "%s", what);
+            dr_free(w);
+        }
+    }
     return fails ? 1 : 0;
 }
