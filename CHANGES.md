@@ -5,6 +5,8 @@ into main the release is made by itself (auto-release.yml), the downloads are bu
 the Discord post follow.
 
 ## Unreleased
+
+## 2.3
 - Fix: a note no longer rings on forever when the DAW ends it on another MIDI channel than it began, or begins it on two
 
 ## 2.2
