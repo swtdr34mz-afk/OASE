@@ -144,6 +144,7 @@ void dr_note_on(dr_t *u, int note, float vel);     /* vel 0..1 (channel 1) */
 void dr_note_off(dr_t *u, int note);
 void dr_note_on_ch(dr_t *u, int ch, int note, float vel);
 void dr_note_off_ch(dr_t *u, int ch, int note);
+void dr_note_off_any(dr_t *u, int ch, int note, int mpe);   /* a host's note-off: finds the key, whatever its channel */
 void dr_pressure(dr_t *u, float v);                /* channel aftertouch 0..1 */
 void dr_bend(dr_t *u, float v);                    /* -1..1 (the patch's bend range) */
 void dr_modwheel(dr_t *u, float v);

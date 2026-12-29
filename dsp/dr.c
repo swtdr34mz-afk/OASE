@@ -955,6 +955,16 @@ void dr_note_off_ch(dr_t *s, int chn, int note)
     s->kcount[k_] = 0;
     dr_note_off_ch_k(s, chn, note);
 }
+/* a host may end a note on another channel than it began (or begin it on two): without MPE the key ends wherever it is
+   held; with MPE the note-off's own channel comes first, another one only when that channel does not hold the key */
+void dr_note_off_any(dr_t *s, int chn, int note, int mpe)
+{
+    int any = 0;
+    if (!mpe || !s->kcount[(chn & 15) * 128 + (note & 127)])
+        for (int c = 1; c <= 16 && !(mpe && any); c++)
+            if (s->kcount[(c & 15) * 128 + (note & 127)]) { dr_note_off_ch(s, c, note); any = 1; }
+    if (!any) dr_note_off_ch(s, chn, note);
+}
 
 void dr_vcm(dr_t *s, float amount)
 {
