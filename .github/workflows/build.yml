@@ -57,7 +57,7 @@ jobs:
           ONLY_MAC: ${{ inputs.only_mac && 'true' || 'false' }}
           WANT_MAC: ${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') || contains(github.event.pull_request.labels.*.name, 'mac') || (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'common/'))) && 'true' || 'false' }}
         run: |
-          win='{"os":"windows-latest","name":"Windows"}'; lin='{"os":"ubuntu-22.04","name":"Linux"}'
+          win='{"os":"windows-latest","name":"Windows"}'; lin='{"os": "ubuntu-latest", "name": "Linux", "box": "ubuntu:22.04"}'
           mac="{\"os\":\"$MAC_RUNNER\",\"name\":\"macOS\"}"
           # a private repo builds no Mac (its minutes cost money; public builds are free)
           if [ "${{ github.event.repository.private }}" = "true" ]; then WANT_MAC=false; ONLY_MAC=false; echo "private repo: no Mac"; fi
@@ -122,8 +122,11 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.box }}      # (Linux alone has one)
     timeout-minutes: 90
     steps:
+      - uses: swtdr34mz-afk/swtd-common/.github/actions/linux-box@stable
+        if: runner.os == 'Linux'
       - uses: actions/checkout@v4
         with:
           submodules: true
